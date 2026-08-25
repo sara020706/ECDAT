@@ -1,0 +1,12 @@
+﻿Current Algorithm,Type,Quantum Impact,Risk,PQ Replacement
+RSA Key Transport,Key establishment,Shor,Critical,ML-KEM
+DH,Key exchange,Shor,Critical,ML-KEM
+DHE,Key exchange,Shor,Critical,ML-KEM
+ECDH,Key exchange,Shor,Critical,ML-KEM
+ECDHE,Key exchange,Shor,Critical,ML-KEM
+X25519,Key exchange,Shor,Critical,ML-KEM
+X448,Key exchange,Shor,Critical,ML-KEM
+ML-KEM-512,PQ KEM,No known practical quantum break,Strong,Current NIST standard
+ML-KEM-768,PQ KEM,No known practical quantum break,Strong,Current NIST standard
+ML-KEM-1024,PQ KEM,No known practical quantum break,Strong,Current NIST standard
+HQC,PQ KEM,No known practical quantum break,Strong*,NIST selected backup KEM

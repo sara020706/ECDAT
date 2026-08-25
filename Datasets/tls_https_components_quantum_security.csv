@@ -1,0 +1,12 @@
+﻿TLS Component,Example,Quantum Risk
+Key exchange,X25519,Critical
+Key exchange,ECDHE P-256,Critical
+Key exchange,DH,Critical
+Certificate signature,RSA-2048,Critical
+Certificate signature,ECDSA P-256,Critical
+Symmetric encryption,AES-128-GCM,Reduced
+Symmetric encryption,AES-256-GCM,Strong
+Symmetric encryption,ChaCha20-Poly1305,Strong
+Hash,SHA-256,Strong
+Hash,SHA-384,Strong
+PQ key establishment,ML-KEM,Strong

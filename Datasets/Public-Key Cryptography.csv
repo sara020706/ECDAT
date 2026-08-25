@@ -1,0 +1,24 @@
+﻿Algorithm / Family,Purpose,Security Assumption,Quantum Algorithm,Quantum Impact,Risk,PQ Replacement / Direction
+RSA-1024,Encryption / Signature,Integer factorization,Shor,Efficiently breaks,Critical,ML-KEM / ML-DSA
+RSA-2048,Encryption / Signature,Integer factorization,Shor,Efficiently breaks,Critical,ML-KEM / ML-DSA
+RSA-3072,Encryption / Signature,Integer factorization,Shor,Efficiently breaks,Critical,ML-KEM / ML-DSA
+RSA-4096,Encryption / Signature,Integer factorization,Shor,Efficiently breaks,Critical,ML-KEM / ML-DSA
+DH,Key exchange,Discrete logarithm,Shor,Efficiently breaks,Critical,ML-KEM
+DHE,Key exchange,Discrete logarithm,Shor,Efficiently breaks,Critical,ML-KEM
+FFDHE,Key exchange,Discrete logarithm,Shor,Efficiently breaks,Critical,ML-KEM
+DSA,Digital signature,Discrete logarithm,Shor,Efficiently breaks,Critical,ML-DSA / SLH-DSA
+ElGamal,Encryption / Signature,Discrete logarithm,Shor,Efficiently breaks,Critical,ML-KEM / ML-DSA
+ECC,General public-key,ECDLP,Shor,Efficiently breaks,Critical,ML-KEM / ML-DSA
+ECDH,Key exchange,ECDLP,Shor,Efficiently breaks,Critical,ML-KEM
+ECDSA,Digital signature,ECDLP,Shor,Efficiently breaks,Critical,ML-DSA / SLH-DSA
+EdDSA,Digital signature,ECDLP,Shor,Efficiently breaks,Critical,ML-DSA / SLH-DSA
+Ed25519,Digital signature,ECDLP,Shor,Efficiently breaks,Critical,ML-DSA / SLH-DSA
+Ed448,Digital signature,ECDLP,Shor,Efficiently breaks,Critical,ML-DSA / SLH-DSA
+X25519,Key exchange,ECDLP,Shor,Efficiently breaks,Critical,ML-KEM
+X448,Key exchange,ECDLP,Shor,Efficiently breaks,Critical,ML-KEM
+P-256 / secp256r1,ECC / ECDSA / ECDH,ECDLP,Shor,Efficiently breaks,Critical,ML-KEM / ML-DSA
+P-384,ECC / ECDSA / ECDH,ECDLP,Shor,Efficiently breaks,Critical,ML-KEM / ML-DSA
+P-521,ECC / ECDSA / ECDH,ECDLP,Shor,Efficiently breaks,Critical,ML-KEM / ML-DSA
+secp256k1,ECC / signatures,ECDLP,Shor,Efficiently breaks,Critical,PQ signatures
+ECDSA-SHA256,Digital signature,ECDLP + hash,Shor,Private key vulnerable,Critical,ML-DSA / SLH-DSA
+RSA-PSS,Digital signature,Integer factorization,Shor,Private key vulnerable,Critical,ML-DSA / SLH-DSA

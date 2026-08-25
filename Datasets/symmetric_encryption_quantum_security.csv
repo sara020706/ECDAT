@@ -1,0 +1,15 @@
+﻿Algorithm,Key Size,Purpose,Quantum Attack,Approx. Generic Quantum Security,Quantum Risk,Recommendation
+DES,56-bit,Encryption,Grover,~2²⁸,Critical,Retire
+3DES,112/168-bit nominal,Encryption,Grover + classical weaknesses,Reduced,Critical,Retire
+AES-128,128-bit,Encryption,Grover,~2⁶⁴,Reduced margin,Prefer AES-256
+AES-192,192-bit,Encryption,Grover,~2⁹⁶,Strong,Acceptable
+AES-256,256-bit,Encryption,Grover,~2¹²⁸,Strong,Recommended
+AES-128-GCM,128-bit,Authenticated encryption,Grover,~2⁶⁴ key search,Reduced,Prefer AES-256-GCM
+AES-256-GCM,256-bit,Authenticated encryption,Grover,~2¹²⁸,Strong,Recommended
+AES-128-CTR,128-bit,Encryption,Grover,~2⁶⁴,Reduced,Prefer AES-256
+AES-256-CTR,256-bit,Encryption,Grover,~2¹²⁸,Strong,Recommended
+ChaCha20,256-bit,Encryption,Grover,~2¹²⁸,Strong,Strong
+ChaCha20-Poly1305,256-bit,AEAD,Grover / generic attacks,~2¹²⁸ key search,Strong,Strong
+Blowfish,Up to 448-bit,Encryption,Grover,Depends on key,Reduced,Prefer modern ciphers
+Twofish-256,256-bit,Encryption,Grover,~2¹²⁸,Strong,Strong
+RC4,Variable,Encryption,Generic quantum attacks + classical breaks,Poor,Critical,Retire

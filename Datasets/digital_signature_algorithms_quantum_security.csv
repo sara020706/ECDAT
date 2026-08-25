@@ -1,0 +1,14 @@
+﻿Current Algorithm,Quantum Vulnerability,Why,PQ Alternative
+RSA,Critical,Shor / factoring,ML-DSA
+RSA-PSS,Critical,Shor / factoring,ML-DSA
+DSA,Critical,Shor / discrete log,ML-DSA
+ECDSA,Critical,Shor / ECDLP,ML-DSA
+EdDSA,Critical,Shor / ECDLP,ML-DSA
+Ed25519,Critical,Shor / ECDLP,ML-DSA
+Ed448,Critical,Shor / ECDLP,ML-DSA
+secp256k1 signatures,Critical,Shor / ECDLP,ML-DSA
+XMSS,PQ,Hash-based,SLH-DSA / retain where appropriate
+LMS,PQ,Hash-based,SLH-DSA / retain where appropriate
+ML-DSA,PQ,Module lattice,Current NIST standard
+SLH-DSA,PQ,Hash-based,Current NIST standard
+FN-DSA / Falcon,PQ*,Lattice,Future/ongoing standardization
