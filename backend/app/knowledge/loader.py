@@ -35,6 +35,8 @@ from .schema import (
     AlgorithmDataset,
     AlgorithmEntry,
     DatasetManifest,
+    FirmwareSignature,
+    FirmwareSignatureDataset,
     HardwareDataset,
     HardwareEntry,
     LibraryDataset,
@@ -109,6 +111,7 @@ class KnowledgeBase:
     libraries: tuple[LibraryEntry, ...] = ()
     hardware: tuple[HardwareEntry, ...] = ()
     migrations: tuple[MigrationMapping, ...] = ()
+    firmware_signatures: tuple[FirmwareSignature, ...] = ()
     risk_rules: RiskRules | None = None
 
     _algorithm_index: dict[str, AlgorithmEntry] = field(
@@ -310,6 +313,7 @@ class KnowledgeBase:
             "libraries": len(self.libraries),
             "hardware": len(self.hardware),
             "migrations": len(self.migrations),
+            "firmware_signatures": len(self.firmware_signatures),
             "risk_factors": len(self.risk_rules.factors) if self.risk_rules else 0,
         }
 
@@ -356,6 +360,13 @@ class KnowledgeBaseLoader:
             dataset_m = self._validate(rel, MigrationDataset, self._read_json(rel))
             migrations.extend(dataset_m.mappings)
 
+        firmware_signatures: list[FirmwareSignature] = []
+        for rel in manifest.datasets.get("firmware_signatures", ()):
+            dataset_f = self._validate(
+                rel, FirmwareSignatureDataset, self._read_json(rel)
+            )
+            firmware_signatures.extend(dataset_f.signatures)
+
         risk_rules: RiskRules | None = None
         for rel in manifest.datasets.get("risk", ()):
             risk_rules = self._validate(rel, RiskRules, self._read_json(rel))
@@ -371,6 +382,7 @@ class KnowledgeBaseLoader:
             libraries=tuple(libraries),
             hardware=tuple(hardware),
             migrations=tuple(migrations),
+            firmware_signatures=tuple(firmware_signatures),
             risk_rules=risk_rules,
         )
         self._build_indexes(kb)

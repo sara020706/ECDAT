@@ -30,6 +30,9 @@
     ],
     "migration": [
       "migration/pqc_mappings.json"
+    ],
+    "firmware_signatures": [
+      "firmware/signatures.json"
     ]
   },
   "notes": "Quantum classifications state attack mechanisms and cite standards documents. This knowledge base contains no predictions about when cryptographically relevant quantum computers may exist; such timelines are not established fact and are deliberately excluded."

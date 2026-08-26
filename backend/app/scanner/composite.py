@@ -159,7 +159,14 @@ _RE_JCA_KDF = re.compile(
     r"^(?P<kdf>PBKDF2|PBEWith[A-Za-z0-9]*?)With(?P<prf>[A-Za-z0-9\-_]+)$",
     re.IGNORECASE,
 )
-_RE_JCA_MAC = re.compile(r"^(?P<ctor>Hmac|HMAC[-_]?|Poly)(?P<digest>[A-Za-z0-9\-_/]+)$")
+_RE_JCA_MAC = re.compile(
+    r"^(?P<ctor>Hmac|HMAC[-_]?)(?P<digest>(?:SHA|MD|RIPEMD|BLAKE|SM)[A-Za-z0-9\-_/]*)$",
+    re.IGNORECASE,
+)
+#: Poly1305 is a whole primitive name, not a construction wrapping a digest.
+#: Treating "Poly" as a constructor prefix split it into algorithm="Poly" plus a
+#: fabricated hash_algorithm="1305".
+_RE_POLY1305 = re.compile(r"^Poly1305(?:[-_](?P<cipher>[A-Za-z0-9]+))?$", re.IGNORECASE)
 _RE_OPENSSL_SIG = re.compile(
     r"^(?P<algo>RSA|DSA|ECDSA|EC)[-_](?P<digest>SHA[0-9]{0,3}|SHA3[-_][0-9]{3}|MD5|"
     r"RIPEMD160)$",
@@ -183,6 +190,10 @@ _RE_KEYSIZE_SUFFIX = re.compile(
     r"^(?P<algo>AES|ARIA|CAMELLIA|SEED|SM4)[-_]?(?P<bits>128|192|256|512)$",
     re.IGNORECASE,
 )
+#: SHA-2 truncated variants. The "/" separates output length from construction.
+_RE_SHA_TRUNCATED = re.compile(
+    r"^SHA[-_]?(?P<outer>512|256)/(?P<inner>224|256)$", re.IGNORECASE
+)
 _RE_SHA_FAMILY = re.compile(
     r"^(?P<fam>SHA|SHA3|SHAKE)[-_]?(?P<bits>1|224|256|384|512|512/224|512/256)$",
     re.IGNORECASE,
@@ -205,6 +216,9 @@ def _normalise_digest_token(token: str) -> str:
     t = token.strip()
     if t.upper() in {"NONE", ""}:
         return t
+    m = _RE_SHA_TRUNCATED.match(t)
+    if m:
+        return f"SHA-{m.group('outer')}/{m.group('inner')}"
     m = _RE_SHA_FAMILY.match(t)
     if m:
         fam = m.group("fam").upper()
@@ -289,8 +303,65 @@ def parse_composite(token: str) -> CompositeParts:
                 ),
             )
 
+    # ---- Truncated SHA-2 variants: SHA-512/256 ------------------------------
+    # These contain "/" but are single digests, not transformations. Checked first,
+    # or the transformation rule truncates the algorithm to "SHA-512" and records
+    # "256" as a cipher mode -- both wrong, and the second is fabricated.
+    m = _RE_SHA_TRUNCATED.match(raw)
+    if m:
+        return CompositeParts(
+            raw_token=raw,
+            algorithm=f"SHA-{m.group('outer')}/{m.group('inner')}",
+            usage_hint=CryptoUsage.HASHING,
+            grammar="digest_truncated",
+            notes=(
+                "SHA-2 truncated variant. The '/' separates output length from the"
+                " underlying construction; it is not a cipher transformation.",
+            ),
+        )
+
     # ---- JCA cipher transformation: algorithm/mode/padding -------------------
+    # Only when the first segment is not itself a composite naming a signature. A
+    # bare `"/" in raw` test forced tokens like `SHA256withRSA/PSS` (a BouncyCastle
+    # signature) into this production, leaving algorithm="SHA256withRSA" undecomposed
+    # and "PSS" recorded as a cipher mode.
     if "/" in raw:
+        head, _, tail = raw.partition("/")
+        head_parts = parse_composite(head) if head else CompositeParts(raw_token="")
+
+        # `HmacSHA512/224` is a MAC over a truncated digest. The whole token is the
+        # digest spelling, so it is re-parsed rather than split at the slash.
+        if head_parts.grammar == "jca_mac":
+            ctor_match = _RE_JCA_MAC.match(raw)
+            if ctor_match:
+                return CompositeParts(
+                    raw_token=raw,
+                    algorithm="HMAC",
+                    hash_algorithm=_normalise_digest_token(ctor_match.group("digest")),
+                    usage_hint=CryptoUsage.MAC,
+                    grammar="jca_mac",
+                    notes=(
+                        "Keyed construction over a truncated digest. The slash belongs"
+                        " to the digest name, not to a cipher transformation.",
+                    ),
+                )
+
+        if head_parts.usage_hint is CryptoUsage.SIGNATURE:
+            # A signature with a provider-specific encoding suffix. The suffix is a
+            # signature encoding, not a mode, so it is recorded as the variant.
+            return CompositeParts(
+                raw_token=raw,
+                algorithm=head_parts.algorithm,
+                hash_algorithm=head_parts.hash_algorithm,
+                mgf=head_parts.mgf,
+                padding=head_parts.padding or (tail or None),
+                usage_hint=CryptoUsage.SIGNATURE,
+                grammar="jca_signature_encoded",
+                notes=(
+                    f"Signature token with encoding suffix {tail!r}. The suffix is a"
+                    " signature encoding rather than a cipher mode.",
+                ),
+            )
         return _parse_transformation(raw)
 
     # ---- JCA KDF: PBKDF2WithHmacSHA256 ---------------------------------------
@@ -309,6 +380,21 @@ def parse_composite(token: str) -> CompositeParts:
                 f"Password-based KDF {m.group('kdf')} using {prf} as its PRF. The "
                 f"outer KDF is reported as the algorithm because that is what "
                 f"determines the construction.",
+            ),
+        )
+
+    # ---- Poly1305, a whole primitive name -----------------------------------
+    m = _RE_POLY1305.match(raw)
+    if m:
+        return CompositeParts(
+            raw_token=raw,
+            algorithm="Poly1305",
+            padding=m.group("cipher"),
+            usage_hint=CryptoUsage.MAC,
+            grammar="poly1305",
+            notes=(
+                "Poly1305 is a one-time authenticator, not a construction over a"
+                " separate digest.",
             ),
         )
 
@@ -368,8 +454,37 @@ def parse_composite(token: str) -> CompositeParts:
         digest = m.group("digest")
         algo = m.group("algo")
         mgf = m.group("mgf")
-        # Reject a spurious split where neither half looks like a primitive, e.g.
-        # an English identifier that happens to contain "with".
+        # The regex is order-blind: it binds left->digest and right->signer. Some
+        # providers register the reverse spelling (BouncyCastle has ECDSAWITHSHA1,
+        # DSAWITHSHA1), and taking the right half there reports the *digest* as the
+        # algorithm -- a verbatim recurrence of the defect this module exists to
+        # prevent. So each half is classified by shape before either is trusted.
+        digest_is_hash = _is_digest_token(digest)
+        algo_is_hash = _is_digest_token(algo)
+
+        if algo_is_hash and not digest_is_hash:
+            # Reversed spelling: the signing algorithm is on the left.
+            digest, algo = algo, digest
+            reversed_note = (
+                " Token uses the reversed <signer>with<digest> spelling; the signing"
+                " algorithm was taken from the left half."
+            )
+        elif algo_is_hash and digest_is_hash:
+            # Both halves are digests, e.g. an unforeseen spelling. Declining is the
+            # honest outcome -- picking one would be a guess about which is the signer.
+            return CompositeParts(
+                raw_token=raw,
+                notes=(
+                    f"Both halves of {raw!r} look like digests, so neither can be"
+                    " identified as the signing algorithm. Reported unparsed rather"
+                    " than guessed.",
+                ),
+            )
+        else:
+            reversed_note = ""
+
+        # Reject a spurious split where the signer half does not look like a
+        # primitive at all, e.g. an English identifier containing "with".
         if _looks_like_primitive(algo):
             return CompositeParts(
                 raw_token=raw,
@@ -384,7 +499,8 @@ def parse_composite(token: str) -> CompositeParts:
                 notes=(
                     f"JCA signature token: digest {digest}, signing algorithm {algo}."
                     " The signing algorithm determines the security properties, so it"
-                    " is reported as the primary algorithm -- not the digest.",
+                    " is reported as the primary algorithm -- not the digest."
+                    + reversed_note,
                 ),
             )
 
@@ -416,6 +532,23 @@ def parse_composite(token: str) -> CompositeParts:
         )
 
     return CompositeParts(raw_token=raw)
+
+
+def _is_digest_token(token: str) -> bool:
+    """True when a token is shaped like a message digest name.
+
+    Used to detect a reversed `<signer>with<digest>` spelling. Recognises shape only
+    -- SHA/SHA3/SHAKE/MD/RIPEMD families and their spellings -- and makes no claim
+    about what any of them mean; that remains the knowledge base's job.
+    """
+    t = token.strip()
+    if not t:
+        return False
+    return bool(
+        _RE_SHA_FAMILY.match(t)
+        or _RE_MD_FAMILY.match(t)
+        or _RE_SHA_TRUNCATED.match(t)
+    )
 
 
 def _looks_like_primitive(token: str) -> bool:

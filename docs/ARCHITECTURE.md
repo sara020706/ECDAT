@@ -3,7 +3,7 @@
 **ECDAT — Enterprise Cryptographic Discovery & Analysis Tool**
 SIH 2026 Problem Statement ID: 26164
 
-Document status: **Stage 1 and Stage 2 implemented and verified**
+Document status: **Stages 1-3 implemented and verified**
 Last updated: 2026-08-26
 
 ---
@@ -124,8 +124,38 @@ JavaScript grammar produces 22 ERROR nodes on a representative `.ts` file and 8 
 `.tsx`. Findings in those regions would have been silently lost, so `.ts` and `.tsx` get
 dedicated grammars and each finding records which one produced it.
 
-Dependency, firmware and hardware scanners land in Stage 3 and register with the same
-registry, emitting the same evidence type.
+### 3.1.1 Three sources, one contract (Stage 3)
+
+```text
+backend/app/scanner/
+  reconcile.py       shared merge mechanism, parameterised by identity
+  findings.py        RawFinding -- observations with no syntax tree
+  dependency/        npm - pypi - maven manifests
+  firmware/          static binary evidence (labelled Phase 1 simulated)
+  source/            AST analyzers (Stage 2, unchanged)
+```
+
+All three emit `CryptoEvidence`. **Stage 3 added two scanners without changing the
+evidence model or adding an enum member** -- `SourceType.DEPENDENCY`,
+`DetectionMethod.MANIFEST`, `CryptoRelevance` and the rest were already defined in
+Stage 1 and unused until now.
+
+**One reconciliation, not three.** The merge algorithm takes an *identity function*, so
+each scanner supplies the notion of "same fact" that fits its evidence -- AST line for
+source, (manifest, package) for dependencies, (offset bucket, algorithm) for firmware --
+while the merge itself is shared. Three merge implementations would be the same mistake
+as three classifiers.
+
+The finding types share no base class: the source scanner's carries a tree-sitter node,
+the others carry a string locator. A structural `Mergeable` protocol lets one merge work
+over both, so neither invents a field to satisfy the other.
+
+**A dependency declaration is not an algorithm usage.** Dependency evidence carries
+`algorithm = None`; the knowledge base's `provides_algorithms` is recorded as
+*capability* metadata. Promoting capability to an observed algorithm would fabricate
+evidence and double-count against source findings.
+
+Hardware and network scanners register with the same registry when they land.
 
 ### 3.2 `backend/app/knowledge/`
 
@@ -148,14 +178,26 @@ migration.py       MigrationEngine — role-aware PQC recommendation
 explain.py         builds the human-readable explanation chain
 ```
 
-### 3.4 `backend/app/cbom/`
+### 3.4 `backend/app/cbom/` — **builder implemented (Stage 3, minimal)**
 
 ```text
-builder.py         evidence + assessment → CBOM document
-normalize.py       dedup / merge of equivalent evidence
-export.py          JSON export (CycloneDX-informed shape, see docs/CBOM.md)
-reevaluate.py      re-assessment of stored evidence under current KB
+builder.py         evidence + assessment → CBOMDocument      (Stage 3)
+normalize.py       cross-source relating + within-source dedup (Stage 3)
+export.py          JSON / CycloneDX 1.6 export adapter        (Stage 4)
+reevaluate.py      re-assessment endpoint                     (Stage 4)
 ```
+
+The builder **classifies nothing**. It pairs evidence with the assessment it was given
+and counts what it holds; an AST test asserts no classification literal appears in its
+code. A builder computing its own view of a finding would be a fourth classification
+system.
+
+**Deduplication must not destroy provenance.** The same mechanism seen from three
+sources is three facts -- source says RSA is *used*, dependency says it is *available*,
+firmware says it is *present in the image*. `normalize.py` therefore **relates** rather
+than merges: each observation keeps its entry and its provenance, and corroboration is a
+cross-reference. Only rows sharing an `observation_key` *within one source* collapse, and
+even then the absorbed evidence ids are recorded.
 
 ### 3.5 `backend/app/hardware/`
 

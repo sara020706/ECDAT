@@ -253,6 +253,137 @@ class HardwareDataset(BaseModel):
     hardware: tuple[HardwareEntry, ...] = Field(min_length=1)
 
 
+class FirmwareSignature(BaseModel):
+    """One binary pattern that may indicate cryptography in a firmware image.
+
+    Confidence lives in the *dataset*, not in scanner code, for the same reason
+    algorithm classifications do: it is a judgement about evidence strength, and
+    judgements belong where they can be reviewed and versioned.
+
+    ``detection_tier`` records *why* a confidence is what it is. A constant table only
+    exists to serve one algorithm; a bare string in a binary may be a log message. The
+    scanner reports the tier so a reviewer can weigh a finding without re-deriving the
+    reasoning.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: ShortStr
+    display_name: ShortStr
+    pattern_type: str = Field(pattern=r"^(hex|regex)$")
+    pattern: ShortStr
+    detection_tier: str = Field(
+        pattern=r"^(constant_table|library_banner|library_identifier|oid|symbol|string)$"
+    )
+    confidence: float = Field(ge=0.0, le=1.0)
+    rationale: Text
+    """Why this pattern means what it does, and why at this confidence."""
+
+    algorithm_token: OptShortStr = None
+    """Observed-style token, e.g. "AES". Not a canonical KB id -- the knowledge base
+    still performs resolution, exactly as it does for source evidence."""
+
+    hash_token: OptShortStr = None
+    curve_token: OptShortStr = None
+    library_token: OptShortStr = None
+    captures_version: bool = False
+    """True when the regex's first group captures a library version."""
+
+    algorithm_from_capture: bool = False
+    """True when the algorithm token comes from the match itself rather than being fixed
+    by the signature -- used by the generic string tier."""
+
+    references: tuple[Reference, ...] = ()
+
+    @model_validator(mode="after")
+    def _must_observe_something(self) -> FirmwareSignature:
+        """A signature naming no primitive cannot produce meaningful evidence."""
+        if not any(
+            (
+                self.algorithm_token,
+                self.library_token,
+                self.curve_token,
+                self.algorithm_from_capture,
+            )
+        ):
+            raise ValueError(
+                f"firmware signature '{self.id}' names no algorithm, library or curve "
+                "and does not capture one, so it cannot produce evidence"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _hex_pattern_is_valid(self) -> FirmwareSignature:
+        if self.pattern_type != "hex":
+            return self
+        cleaned = self.pattern.replace(" ", "")
+        if len(cleaned) % 2 != 0:
+            raise ValueError(
+                f"firmware signature '{self.id}': hex pattern has an odd digit count"
+            )
+        try:
+            bytes.fromhex(cleaned)
+        except ValueError as exc:
+            raise ValueError(
+                f"firmware signature '{self.id}': invalid hex pattern ({exc})"
+            ) from exc
+        # A short pattern matches by coincidence in any large binary. Four bytes is the
+        # minimum at which a match carries information.
+        if len(cleaned) < 8:
+            raise ValueError(
+                f"firmware signature '{self.id}': hex pattern shorter than 4 bytes "
+                "would match binaries by coincidence"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _regex_compiles(self) -> FirmwareSignature:
+        if self.pattern_type != "regex":
+            return self
+        import re as _re
+
+        try:
+            _re.compile(self.pattern)
+        except _re.error as exc:
+            raise ValueError(
+                f"firmware signature '{self.id}': pattern does not compile ({exc})"
+            ) from exc
+        return self
+
+    @model_validator(mode="after")
+    def _weak_tiers_are_low_confidence(self) -> FirmwareSignature:
+        """A string match must not be published at high confidence.
+
+        The firmware analogue of the source scanner's false-positive controls: the
+        dataset itself refuses to let a bare string be presented as strong evidence.
+        """
+        if self.detection_tier == "string" and self.confidence > 0.55:
+            raise ValueError(
+                f"firmware signature '{self.id}': the 'string' tier cannot exceed 0.55 "
+                "confidence -- a string in a binary does not establish cryptographic use"
+            )
+        return self
+
+
+class FirmwareSignatureDataset(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    schema_version: SchemaVer
+    dataset: ShortStr
+    notice: Text
+    """Mandatory scope statement. Firmware analysis is static; the dataset must say so."""
+
+    signatures: tuple[FirmwareSignature, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _unique_ids(self) -> FirmwareSignatureDataset:
+        ids = [s.id for s in self.signatures]
+        dupes = {i for i in ids if ids.count(i) > 1}
+        if dupes:
+            raise ValueError(f"duplicate firmware signature ids: {sorted(dupes)}")
+        return self
+
+
 class MigrationMapping(BaseModel):
     """One source-mechanism to migration-target mapping.
 

@@ -3,25 +3,27 @@
   "note": "Hand-labelled by reading each getInstance/constructor call site. Tokens are as the scanner should report them: the structurally-extracted primary algorithm, never the digest half of a composite.",
   "files": {
     "CompositeAlgorithms.java": [
-      "RSA",
-      "ECDSA",
-      "DSA",
-      "Ed25519",
       "AES",
-      "DESede",
       "DES",
+      "DESede",
+      "DSA",
+      "ECDSA",
+      "Ed25519",
+      "HMAC",
       "MD5",
+      "PBKDF2",
+      "Poly1305",
+      "RSA",
       "SHA-1",
       "SHA-256",
-      "SHA3-256",
-      "HMAC",
-      "PBKDF2",
-      "SHA1PRNG"
+      "SHA-512/256",
+      "SHA1PRNG",
+      "SHA3-256"
     ],
     "FalsePositives.java": []
   },
   "notes_per_file": {
-    "CompositeAlgorithms.java": "SHA256withRSA etc. contribute RSA, not SHA-256 -- this is the Stage 1 regression. The two SSLContext.getInstance calls yield protocol-only findings with no algorithm. The two runtime-token calls (cipherFromConfig, signatureFromConfig) correctly claim no algorithm. SHA1PRNG is the SecureRandom algorithm name; the knowledge base does not resolve it, so it becomes UNKNOWN + requires_review, which is the honest outcome.",
+    "CompositeAlgorithms.java": "SHA256withRSA etc. contribute RSA, not SHA-256 -- this is the Stage 1 regression. The two SSLContext.getInstance calls yield protocol-only findings with no algorithm. The two runtime-token calls (cipherFromConfig, signatureFromConfig) correctly claim no algorithm. SHA1PRNG is the SecureRandom algorithm name; the knowledge base does not resolve it, so it becomes UNKNOWN + requires_review, which is the honest outcome. Provider-specific spellings added after the Stage 2 adversarial review: ECDSAWITHSHA1 and DSAWITHSHA1 contribute ECDSA and DSA (reversed order -- the signing algorithm is on the left); SHA256withRSA/PSS contributes RSA (the suffix is a signature encoding, not a cipher mode); SHA-512/256 is a single digest; Poly1305 is a whole primitive name.",
     "FalsePositives.java": "Control file. Every algorithm name here is in a comment, Javadoc, string constant, field name, enum member or method name. Any finding is a false positive."
   }
 }

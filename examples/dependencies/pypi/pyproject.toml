@@ -1,0 +1,18 @@
+[project]
+name = "ecdat-dependency-corpus-pypi"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = [
+    "cryptography>=42.0",
+    "pyjwt==2.8.0",
+    "requests>=2.31",
+    "some-unknown-package==1.0.0",
+]
+
+[project.optional-dependencies]
+ssh = ["paramiko>=3.4"]
+dev = ["pytest>=8.0", "mypy>=1.14"]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+pycryptodome = "^3.19"

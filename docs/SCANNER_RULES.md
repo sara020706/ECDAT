@@ -186,6 +186,9 @@ and each production says which part fills which role.
 | `jose_jwe_composite` | `ECDH-ES+A128KW` | ECDH | | usage=key_establishment |
 | `cipher_with_keysize` | `AES-256` | AES | | key_size=256 |
 | `digest` | `sha3_256` | SHA3-256 | | usage=hashing |
+| `jca_signature_encoded` | `SHA256withRSA/PSS` | RSA | SHA-256 | padding=PSS |
+| `digest_truncated` | `SHA-512/256` | SHA-512/256 | | usage=hashing |
+| `poly1305` | `Poly1305-AES` | Poly1305 | | usage=mac |
 | `unparsed` | `Wobblecrypt` | *(raw token)* | | flagged unparsed |
 
 ### 5.3 Ordering matters
@@ -200,7 +203,33 @@ Productions are tried most-specific first, because several forms overlap:
   DES is reported as DES with mode "EDE3". They are different algorithms with different
   classifications, so that is a misidentification rather than a cosmetic slip.
 
-### 5.4 Rules that are load-bearing
+### 5.4 Order and shape, not position
+
+The `<digest>with<signer>` regex is **order-blind**, and some providers register the
+reverse spelling — BouncyCastle has `ECDSAWITHSHA1` and `DSAWITHSHA1`. Taking the
+right-hand half unconditionally emitted `algorithm="SHA1", hash_algorithm="ECDSA"`,
+asserting that ECDSA is a hash function and classifying an ECDSA signature as
+QUANTUM_IMPACT instead of QUANTUM_VULNERABLE. That is the Stage 1 defect verbatim, in a
+spelling not originally considered.
+
+So both halves are classified **by shape** (`_is_digest_token`, which recognises the
+SHA/SHA3/SHAKE/MD/RIPEMD families) before either is trusted:
+
+| Left | Right | Result |
+|---|---|---|
+| digest | non-digest | Normal order: right half is the signer |
+| non-digest | digest | Reversed spelling: **left** half is the signer, noted in the finding |
+| digest | digest | **Declines.** Neither half can be identified as the signer, and picking one would be a guess |
+| non-digest | non-digest | Falls through to the shape guard for English identifiers |
+
+Similarly, a bare `"/" in token` test is not sufficient to identify a cipher
+transformation. Three token classes contain a slash without being transformations:
+`SHA256withRSA/PSS` (a signature plus its encoding), `SHA-512/256` (one NIST digest),
+and `HmacSHA512/224` (a MAC over a truncated digest). Each is matched before the
+transformation production, because forcing them into it truncated the algorithm and
+recorded a fabricated mode.
+
+### 5.5 Rules that are load-bearing
 
 - **The signing algorithm is the primary algorithm**, never the digest.
 - **The construction is the algorithm**, never the inner digest. HMAC-SHA1 is not broken
@@ -212,6 +241,10 @@ Productions are tried most-specific first, because several forms overlap:
 - **An ordinary identifier containing "with" must not split.** `connectWithRetry`,
   `dealWithIt`, `runWithTimeout` are all rejected by a shape guard on the candidate
   algorithm half.
+- **A whole primitive name is not a construction.** `Poly1305` was split into
+  `algorithm="Poly"` plus a fabricated `hash_algorithm="1305"` because `Poly` was
+  treated as a MAC constructor prefix. The MAC production now requires a
+  digest-family tail.
 - **Unparsed is a legitimate outcome.** The raw token still becomes evidence and the
   knowledge base gets its chance to resolve it. Guessing would be worse than declining.
 
@@ -290,10 +323,20 @@ One rule set, three grammars.
 | `JS-AST-JWT-001` | `jsonwebtoken` and `jose` |
 | `JS-AST-CRYPTOJS-001` | `CryptoJS.AES.encrypt(...)` and `CryptoJS.MD5(...)` |
 
-**Import tracking is what suppresses false positives.** A rule requires the relevant
-module to be in scope, so `helper.createHash('sha256')` on an unrelated object is not a
-finding. Aliased and renamed imports resolve through the import table to the API's real
-name — `import { createHash as digest }` and `const { createHash: mkHash } = require(...)`
+**Receiver checking is what suppresses false positives.** A rule requires the call to
+be made *on* the relevant module — not merely that the module appears somewhere among
+the file's imports. `helper.createHash('sha256')` and `logger.createHash(label)` are
+therefore not findings even in a file that genuinely uses `node:crypto`.
+
+An earlier version gated on file-level imports and short-circuited before the receiver
+check, so in any crypto-using file every same-named method call became a
+0.95-confidence finding whose `algorithm` was whatever string was passed. The
+false-positive corpus did not catch it because that control file imported nothing; it
+now imports `node:crypto` for genuine use *and* defines a decoy `logger.createHash`, so
+the gate is actually exercised.
+
+Aliased and renamed imports resolve through the import table to the API's real name —
+`import { createHash as digest }` and `const { createHash: mkHash } = require(...)`
 both work.
 
 ---
@@ -414,9 +457,9 @@ Against the labelled synthetic corpus (`examples/repositories/`, ground truth in
 | Metric | Value |
 |---|---|
 | Corpus files | 10 (5 positive, 5 false-positive controls) |
-| Evidence rows | 121 |
+| Evidence rows | 126 |
 | Measurement unit | (file, algorithm) pairs |
-| True positives | 66 |
+| True positives | 68 |
 | False negatives | 0 |
 | False positives | 0 |
 | Precision | 1.000 |
@@ -430,6 +473,14 @@ general accuracy claim, and must never be presented as one.
 Counting is by (file, algorithm) pair rather than per evidence row, because a file
 legitimately contains several calls to the same primitive and counting rows would let a
 duplicate inflate recall.
+
+The corpus was strengthened after an adversarial review supplied cases the author would
+not have written: reversed BouncyCastle spellings, an encoded signature form,
+`SHA-512/256`, `Poly1305`, a `logger.createHash` decoy in a file that genuinely imports
+`node:crypto`, and a Java class whose simple name collides with a JCA factory. Every one
+of those exposed a real defect. A corpus written only by the rule author systematically
+misses the cases the author did not think of, and that limitation is not fixed by
+making it larger.
 
 ### 12.1 Real-repository demonstration
 
@@ -487,3 +538,12 @@ defect class.
 8. **`SHA1PRNG` and similar RNG algorithm names** are emitted as raw tokens the knowledge
    base does not resolve, producing `UNKNOWN` + `requires_review`. Honest, but it means
    `SecureRandom` findings currently need human review.
+9. **The composite parser now has 18 productions and their order is load-bearing.**
+   Four separate defects came from a production matching before a more specific one.
+   The 88 composite tests are the guard; any reordering must be run against them.
+10. **`SHA-512/256` and `Poly1305` are emitted as raw tokens the knowledge base does
+   not yet resolve**, so they become `UNKNOWN` + `requires_review`. The parsing is now
+   correct; the knowledge base entries are a Stage 3 dataset addition.
+11. **Part of the adversarial review is unverified.** Two verify agents hit a session
+   limit, so a portion of the false-positive and robustness dimensions was never
+   refuted or confirmed. Worth re-running.

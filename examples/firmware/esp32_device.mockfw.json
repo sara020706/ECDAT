@@ -1,0 +1,25 @@
+{
+  "notice": "Supplied mock evidence for demonstration. NOT derived from analysis of a real firmware image.",
+  "device": "esp32-gateway-01",
+  "firmware_version": "3.1.0",
+  "evidence": [
+    {
+      "algorithm": "ECDSA",
+      "offset": "0x08001a40",
+      "confidence": 0.75,
+      "raw_evidence": "secure boot signature scheme: ECDSA P-256"
+    },
+    {
+      "algorithm": "AES",
+      "offset": "0x08004000",
+      "confidence": 0.8,
+      "raw_evidence": "flash encryption: AES-256-XTS"
+    },
+    {
+      "library": "mbedtls",
+      "offset": "0x0800c100",
+      "confidence": 0.7,
+      "raw_evidence": "mbedTLS 3.4.0"
+    }
+  ]
+}

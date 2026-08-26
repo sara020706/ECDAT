@@ -1,0 +1,31 @@
+# Labelled Python requirements. Mixes KB-mapped crypto libraries with unmapped
+# packages whose names merely sound cryptographic.
+
+cryptography==42.0.5
+pycryptodome>=3.19.0
+PyJWT[crypto]==2.8.0
+paramiko~=3.4.0
+requests>=2.31.0
+
+# Unmapped: the KB has no record. Name alone is not evidence.
+fastapi==0.115.6
+sha256-tools==1.2.0
+my-rsa-helper>=0.4
+quantum-safe-crypto==0.1.0
+
+# Unpinned, so dependency_status is UNPINNED
+httpx
+click>=8.0
+
+# Environment marker
+pywin32==306 ; sys_platform == "win32"
+
+# Continuation line
+uvicorn[standard] \
+    ==0.34.0
+
+# Directives that must be ignored, not parsed as packages
+-r requirements-dev.txt
+--index-url https://pypi.org/simple
+-e .
+https://example.com/pkg.tar.gz

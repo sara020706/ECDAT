@@ -63,6 +63,37 @@ public class CompositeAlgorithms {
         return Signature.getInstance("Ed25519");
     }
 
+    // ---- Provider-specific spellings -----------------------------------
+    //
+    // BouncyCastle registers the reversed <signer>with<digest> order for several
+    // signatures. An earlier parser took the right-hand half unconditionally and
+    // emitted algorithm="SHA1", hash="ECDSA" -- asserting that ECDSA is a hash.
+
+    /** Reversed spelling. Primary algorithm is ECDSA, digest is SHA-1. */
+    public Signature ecdsaWithSha1Reversed() throws Exception {
+        return Signature.getInstance("ECDSAWITHSHA1", "BC");
+    }
+
+    /** Reversed spelling for DSA. */
+    public Signature dsaWithSha1Reversed() throws Exception {
+        return Signature.getInstance("DSAWITHSHA1", "BC");
+    }
+
+    /** Signature with a provider encoding suffix, not a cipher transformation. */
+    public Signature rsaPssEncoded() throws Exception {
+        return Signature.getInstance("SHA256withRSA/PSS", "BC");
+    }
+
+    /** SHA-512/256 is one NIST digest; the slash is not a transformation. */
+    public MessageDigest sha512Truncated() throws Exception {
+        return MessageDigest.getInstance("SHA-512/256");
+    }
+
+    /** Poly1305 is a whole primitive name, not a construction over a digest. */
+    public Mac poly1305() throws Exception {
+        return Mac.getInstance("Poly1305", "BC");
+    }
+
     // ---- Cipher transformations: <algorithm>/<mode>/<padding> -----------
 
     public Cipher aesGcm() throws Exception {

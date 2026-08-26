@@ -51,12 +51,19 @@ class TestCapabilities:
         impl = client.get("/api/v1/capabilities").json()["implemented"]
         assert impl["knowledge_base"] is True
         assert impl["risk_model"] is True
-        # Stage 2 shipped the source-code scanner; the rest remain honestly false.
+        # Stage 3 shipped the dependency and firmware scanners plus a minimal CBOM
+        # builder. What remains unimplemented stays honestly false.
         assert impl["source_code_scanner"] is True
-        assert impl["dependency_scanner"] is False
-        assert impl["firmware_scanner"] is False
+        assert impl["dependency_scanner"] is True
+        assert impl["firmware_scanner"] is True
+        assert impl["cbom_generation"] is True
         assert impl["hardware_scanner"] is False
+        assert impl["cbom_export"] is False
         assert impl["cbom_re_evaluation"] is False
+
+    def test_reports_supported_dependency_ecosystems(self, client: TestClient) -> None:
+        body = client.get("/api/v1/capabilities").json()
+        assert set(body["dependency_ecosystems"]) == {"npm", "pypi", "maven"}
 
     def test_reports_supported_source_languages(self, client: TestClient) -> None:
         body = client.get("/api/v1/capabilities").json()

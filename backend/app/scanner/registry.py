@@ -43,14 +43,24 @@ class ScannerRegistry:
         )
 
 
-def build_default_registry() -> ScannerRegistry:
+def build_default_registry(kb=None) -> ScannerRegistry:
     """Registry with every scanner this build implements.
 
-    Stage 2 registers the source-code scanner only. Dependency, firmware and hardware
-    scanners are registered here as they land, and nothing else needs to change.
+    ``kb`` is optional so a caller that only wants source scanning need not load the
+    knowledge base. Scanners that require it for *lookup* -- the dependency scanner
+    resolves package names against library records -- are registered only when it is
+    supplied, rather than being given a half-initialised knowledge base.
+
+    Hardware and network scanners are registered here as they land, and nothing else
+    needs to change: that is the point of the registry.
     """
+    from .dependency import DependencyScanner
+    from .firmware import FirmwareScanner
     from .source import SourceCodeScanner
 
     registry = ScannerRegistry()
     registry.register(SourceCodeScanner())
+    if kb is not None:
+        registry.register(DependencyScanner(kb))
+        registry.register(FirmwareScanner(kb))
     return registry

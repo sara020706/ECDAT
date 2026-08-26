@@ -131,13 +131,15 @@ def create_app() -> FastAPI:
                 "assessment_model": True,
                 "cbom_model": True,
                 "source_code_scanner": True,
-                "dependency_scanner": False,
-                "firmware_scanner": False,
+                "dependency_scanner": True,
+                "firmware_scanner": True,
+                "cbom_generation": True,
                 "hardware_scanner": False,
-                "cbom_generation": False,
+                "cbom_export": False,
                 "cbom_re_evaluation": False,
             },
             "source_languages": ["python", "java", "javascript", "typescript"],
+            "dependency_ecosystems": ["npm", "pypi", "maven"],
             "simulated_in_phase_1": PHASE_1_NOTICES,
             "not_implemented": [
                 "real binary reverse engineering",
@@ -146,10 +148,11 @@ def create_app() -> FastAPI:
                 "distributed scanning",
             ],
             "stage": (
-                "Stage 2 (source-code scanner) complete: Python, Java, JavaScript "
-                "and TypeScript/TSX. Dependency, firmware and hardware scanners land "
-                "in Stage 3; CBOM generation and re-evaluation in Stage 4; migration "
-                "engine in Stage 5. See docs/IMPLEMENTATION_PLAN.md."
+                "Stage 3 complete: source-code scanner (Python, Java, JavaScript, "
+                "TypeScript/TSX), dependency scanner (npm, pypi, maven), static "
+                "firmware evidence, and a minimal multi-source CBOM builder. CBOM "
+                "export and the re-evaluation endpoint are Stage 4; the migration "
+                "engine is Stage 5. See docs/IMPLEMENTATION_PLAN.md."
             ),
         }
 

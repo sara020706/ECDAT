@@ -1,6 +1,6 @@
 # ECDAT — Testing
 
-Last updated: 2026-08-26 (Stage 2) · **447 tests passing**
+Last updated: 2026-08-26 (Stage 3) · **732 tests passing**
 
 ---
 
@@ -27,19 +27,26 @@ dialect adapters.
 | Suite | Tests | Stage | Focus |
 |---|---:|---|---|
 | `test_knowledge_base.py` | 89 | 1 | Loading, validation, resolution, classifications, mappings, integrity, versioning |
+| `test_composite.py` | 88 | 2 | Composite token grammar, **Stage 1 regression**, reversed/encoded forms |
+| `test_scanner_dependency.py` | 79 | **3** | npm/pypi/maven parsing, directness, unknown packages, XXE, field independence |
 | `test_scanner_source.py` | 78 | 2 | Per-language detection, false positives, plumbing |
-| `test_composite.py` | 71 | 2 | Composite token grammar, **Stage 1 regression** |
-| `test_scanner_libraries.py` | 47 | 2 | Additional libraries, reconciliation, evidence shape |
+| `test_scanner_firmware.py` | 62 | **3** | Detection tiers, offsets, false signatures, Intel HEX, nothing fabricated |
+| `test_scanner_libraries.py` | 59 | 2 | Additional libraries, reconciliation, receiver/factory resolution |
 | `test_risk_engine.py` | 46 | 1 | Determinism, gate, key strength, explainability, **re-evaluation** |
 | `test_scanner_base.py` | 42 | 2 | Registry, file walking, limits, error paths |
+| `test_stage3_invariants.py` | 42 | **3** | Re-evaluation across all sources, one pipeline, no leaked intelligence |
+| `test_cbom_multisource.py` | 37 | **3** | Provenance, corroboration, summary, builder does not classify |
+| `test_reconcile.py` | 29 | **3** | Shared merge mechanism, per-scanner identities |
 | `test_models.py` | 28 | 1 | Model-level invariants |
 | `test_database.py` | 22 | 1 | Schema-level invariant enforcement |
-| `test_api.py` | 21 | 1 | Health, capabilities, knowledge endpoints |
+| `test_api.py` | 22 | 1 | Health, capabilities, knowledge endpoints |
+| `test_stage2_snapshot.py` | 6 | **3** | **The refactor gate** -- see §9 |
 | `test_corpus_accuracy.py` | 3 | 2 | Measured precision and recall |
-| **Total** | **447** | | 1 skipped (symlink test, OS-dependent) |
+| **Total** | **732** | | 1 skipped (symlink test, OS-dependent) |
 
-**Every Stage 1 suite is at its exact original count.** Stage 2 added tests without
-weakening any existing one; the per-suite counts were compared before and after.
+**Every Stage 1 and Stage 2 suite is at its exact prior count.** No existing test has
+been weakened at any stage; the per-suite counts are compared before and after each
+stage. Stage 3 added 255 tests and changed none.
 
 ### Coverage of critical backend logic
 
@@ -54,17 +61,22 @@ weakening any existing one; the per-suite counts were compared before and after.
 | `knowledge/schema.py` | 94% |
 | `models/cbom.py` | 93% |
 | `knowledge/loader.py` | 89% |
+| `scanner/languages.py` | 100% |
 | `scanner/js_rules.py` | 95% |
 | `scanner/reconcile.py` | 95% |
 | `scanner/python_rules.py` | 94% |
-| `scanner/composite.py` | 93% |
-| `scanner/java_rules.py` | 93% |
+| `scanner/composite.py` | 94% |
+| `scanner/java_rules.py` | 94% |
 | `scanner/registry.py` | 100% |
-| `scanner/base.py` | 90% |
-| **Overall** | **93%** |
+| `scanner/base.py` | 95% |
+| **Overall** | **94%** |
 | **Target (brief §28)** | **>70%** |
 
-Coverage held at 93% across Stage 2 despite roughly 1,500 lines of new scanner code.
+Coverage held at 94% across Stage 3, which added roughly 1,900 lines. New modules:
+`cbom/builder.py` 100%, `cbom/normalize.py` 97%, `dependency/__init__.py` 96%,
+`dependency/mapping.py` 96%, `dependency/maven.py` 96%, `firmware/strings.py` 96%,
+`firmware/signatures.py` 95%, `firmware/__init__.py` 94%, `dependency/npm.py` 92%,
+`dependency/pypi.py` 91%, `firmware/metadata.py` 91%.
 
 Every module carrying cryptographic logic exceeds the target. The brief cautions
 against optimising for the percentage alone, so the emphasis below is on *what* is
@@ -175,6 +187,14 @@ Each of these was a real bug in this codebase, not a hypothetical. Full narrativ
 | Aliased and renamed imports silently undetected | `test_import_with_alias`, `test_renamed_require_destructure`, `test_wildcard_import_still_attributes` |
 | A malformed finding aborted the whole file | `test_rule_exception_is_recorded_not_raised` |
 | OS error during a filesystem probe aborted the walk | `test_stat_failure_is_skipped_and_counted` |
+| **Found by adversarial review:** JS receiver check was dead code, so any same-named method in a crypto-importing file became a finding with a fabricated algorithm | `test_same_named_method_with_crypto_imported_in_file` |
+| Java factory resolved by simple name, so a user class named `Signature` had its argument treated as an algorithm | `test_user_class_sharing_a_jca_simple_name`, `test_unimported_simple_name_is_rejected` |
+| Python cipher mode never captured; AES-ECB reported as plain AES | `test_python_cipher_mode_is_captured` (6 modes) |
+| Reversed BouncyCastle spelling `ECDSAWITHSHA1` reported the digest as the algorithm | `test_reversed_spelling_still_yields_the_signing_algorithm` (5 cases) |
+| Any token containing `/` forced into the cipher-transformation production | `test_signature_with_encoding_suffix` |
+| `SHA-512/256` truncated and a mode fabricated | `test_truncated_sha2_is_one_digest_not_a_transformation` |
+| `HmacSHA512/224` split at the slash | `test_hmac_over_a_truncated_digest` |
+| `Poly1305` split into `Poly` plus a fabricated hash `1305` | `test_poly1305_is_a_whole_primitive_name` |
 
 ### Stage 1
 
@@ -198,9 +218,9 @@ ground truth in `expected.json` per language directory.
 | Metric | Value |
 |---|---|
 | Corpus files | 10 (5 positive, 5 false-positive controls) |
-| Evidence rows | 121 |
+| Evidence rows | 126 |
 | Measurement unit | (file, algorithm) pairs |
-| True positives | 66 |
+| True positives | 68 |
 | False negatives | 0 |
 | False positives | 0 |
 | Precision | 1.000 |
@@ -250,6 +270,72 @@ measured figure would describe the demo rather than the scanner.
 
 ---
 
+## 9. The refactor gate (Stage 3)
+
+Stage 3 generalised the reconciliation mechanism so dependency and firmware scanners
+could reuse it. That refactor existed for **architectural reuse, not behavioural
+change**, so the burden of proof was that source-scanner output was unchanged.
+
+The method:
+
+1. **Before touching any code**, `tests/snapshot_tool.py` captured every field of every
+   evidence row the source scanner produced over the corpus -- **126 rows x 22 fields**
+   -- to `tests/snapshots/stage2_corpus.json`.
+2. The refactor was made.
+3. Verification: **IDENTICAL, 126 rows matching field for field.**
+
+`test_stage2_snapshot.py` makes it a permanent gate. Its docstring states that a failure
+is a defect to investigate, **never** a snapshot to regenerate: regenerating would
+convert a silent behaviour change into a permanent one, which is the failure mode the
+file exists to prevent.
+
+`evidence_id`, `scan_id` and `discovered_at` are excluded because they are generated per
+run. Everything the evidence *contract* promises is included.
+
+---
+
+## 10. Stage 3 corpora
+
+### Dependency corpus — `examples/dependencies/`
+
+Labelled manifests across all three ecosystems. Deliberately mixes:
+
+- KB-mapped crypto libraries (`jsonwebtoken`, `cryptography`, `bcprov-jdk18on`);
+- crypto-adjacent packages (`requests` -- uses TLS, implements nothing);
+- **packages whose names merely sound cryptographic** (`fast-sha256`,
+  `my-custom-crypto`, `rsa-utils`, `quantum-safe-crypto`, `sha256-tools`,
+  `rsa-toolkit`), all of which must resolve to `unknown` + review;
+- pinned, unpinned, property-substituted and unresolved-variable versions;
+- pip directives, continuation lines, environment markers and URL requirements;
+- Gradle declarations built from variables, which are honestly not recovered.
+
+The name-only cases are what make the dependency scanner's precision meaningful. They
+are the dependency form of the Stage 2 `logger.createHash` defect.
+
+### Firmware corpus — `examples/firmware/`
+
+Six images, generated reproducibly by `examples/firmware_corpus_generator.py` rather
+than committed as opaque blobs, so a reviewer can read exactly what each contains:
+
+| Image | Contents | Expected |
+|---|---|---|
+| `gateway_v2.bin` | AES S-boxes, SHA-256 constants, RSA and P-256 OIDs, mbedTLS banner, symbols | constant-table and banner tiers |
+| `legacy_sensor.bin` | MD5 T-table, SHA-1 initial values, DES S-box | deprecated primitives found |
+| `false_signatures.bin` | **algorithm names as text only** -- copyright notice, help text, config key, and *"does not implement RSA, AES or SHA-256"* | string tier only, all `requires_review` |
+| `random_noise.bin` | 8 KB uniform random | **zero findings** |
+| `bootrom.hex` | Intel HEX with a real AES S-box | offsets in the `0x08000000` address space |
+| `esp32_device.mockfw.json` | supplied mock evidence | marked `SIMULATED` |
+
+Measured: `false_signatures.bin` yields 12 findings, **every one string-tier at 0.35 with
+review flagged**; `random_noise.bin` yields none.
+
+The negation case is pinned by a test: *"does not implement RSA"* still matches, because
+the scanner reads bytes rather than sentences. Low confidence plus review is the honest
+response, and the test keeps that limitation visible rather than letting it be mistaken
+for correctness.
+
+---
+
 ## 8. Known gaps
 
 1. **No dependency, firmware or hardware scanner tests** — those scanners land in
@@ -269,3 +355,11 @@ measured figure would describe the demo rather than the scanner.
 8. **Confidence values are not calibrated.** They are reasoned judgement about detection
    certainty, not measured error rates, so no test asserts a specific value is *correct*
    — only that ordering and bounds hold.
+9. **Part of the Stage 2 adversarial review is unverified.** Two verify agents on the
+   false-positive and robustness dimensions hit a session limit before completing, so
+   candidate findings there were neither confirmed nor refuted. Worth re-running.
+10. **A corpus written by the rule author misses what the author did not think of.**
+    Eight real defects came from an adversarial review supplying cases absent from the
+    corpus — including one the corpus *structurally could not* have caught, because the
+    control file omitted the very import that would have exercised the gate. Corpus
+    size does not fix this; independent case generation does.

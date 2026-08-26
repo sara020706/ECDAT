@@ -652,3 +652,195 @@ is a genuine open question, recorded in SCANNER_RULES.md section 14.
    `SecureRandom` findings currently require human review.
 
 **Stage 2 is complete. Stage 3 has not begun.**
+
+---
+
+## 2026-08-26 — Stage 2 — Adversarial review, and eight further defects
+
+After Stage 2 was otherwise complete, I ran a multi-agent adversarial review over the
+~1,500 lines of new scanner code: four independent reviewers on distinct dimensions
+(composite parsing, fabrication/mis-attribution, false positives and negatives,
+robustness on untrusted input), each finding then handed to a separate agent whose
+brief was to *refute* it by running the code.
+
+**Result: 24 candidate findings, 12 confirmed and reproduced.** Eight were distinct
+real defects. I reproduced every one myself before fixing it, rather than taking a
+report at face value.
+
+Two of the review's verify agents hit a session limit and did not complete, so a
+portion of the false-positive and robustness dimensions is unverified. That is recorded
+as an open item rather than treated as a clean result.
+
+### The uncomfortable finding
+
+**Three of the eight defects were the same class as the Stage 1 defect that Stage 2 was
+built to eliminate**: the composite parser picking the wrong half of a token, or
+inventing a field. Having written a grammar-based parser specifically to prevent that,
+I had introduced fresh instances of it in productions I had not thought to test. The
+lesson is not that the grammar approach was wrong — it is that token grammars need
+exhaustive adversarial testing, not testing by example.
+
+### Defects 12–14: fabricated algorithms from non-cryptographic code
+
+**12 — JS receiver check was dead code.** `_has_node_crypto` short-circuited on
+`imports.has_module("node:crypto")` *before* examining the receiver, so in any file
+importing crypto, `logger.createHash('user-label')` became a 0.95-confidence finding
+with `algorithm='user-label'`. This directly contradicted what I had written in
+`SCANNER_RULES.md` §6 — that requiring the import "removes that whole false-positive
+class structurally". It did not; the check below the short-circuit never ran.
+
+Worse, **my false-positive corpus could not have caught it**: `false_positives.js`
+never imported node:crypto, so the gate was never exercised. The corpus now imports it
+for genuine use in the same file, and adds a `logger` object exposing `createHash` and
+`createHmac`. The doc claim is corrected.
+
+**13 — Java factory resolved by simple name only.** `factory = obj.split(".")[-1]`
+meant any class whose simple name matched a JCA factory was treated as JCA. A user
+class named `Signature`, or an import of `com.example.audit.Signature`, had its string
+argument written into `algorithm` at full confidence. Now resolved through the import
+table: fully-qualified names are checked against JCA package prefixes, imported simple
+names against where the import points, and an unimported simple name is rejected —
+since JCA classes always require an import, so an unimported `Signature` is a
+same-package user class. The Java corpus gained an `AuditSignature.getInstance()`
+control.
+
+**14 — Python cipher mode never captured.** `_CIPHER_MODES` was defined and consulted
+nowhere. `Cipher(algorithms.AES(key), modes.ECB())` reported plain AES with `mode=None`,
+while Java and JS both captured the mode — so evidence was inconsistent across
+languages, and ECB, the classic weak-mode finding, was dropped despite being stated
+literally in the source.
+
+### Defects 15–19: the composite parser, again
+
+**15 — Reversed signature spelling took the digest as the algorithm.** BouncyCastle
+registers `ECDSAWITHSHA1` and `DSAWITHSHA1`. The regex is order-blind and my guard
+validated only the *right* half, so `_looks_like_primitive("SHA1")` returned True and
+the parser emitted `algorithm="SHA1", hash_algorithm="ECDSA"` — asserting that ECDSA is
+a hash function, and classifying an ECDSA signature as QUANTUM_IMPACT rather than
+QUANTUM_VULNERABLE. This is the Stage 1 defect verbatim, in a spelling I had not
+considered. Fixed by classifying both halves by shape (`_is_digest_token`) and flipping
+when the signer is on the left. When *both* halves look like digests the parser now
+declines rather than guessing.
+
+**16 — Any token containing "/" was forced into the cipher-transformation
+production.** `SHA256withRSA/PSS` (a BouncyCastle signature) yielded
+`algorithm="SHA256withRSA"` undecomposed with `mode="PSS"` — a signature encoding
+recorded as a cipher mode. Now the head is parsed first, and a signature head takes the
+signature production with the suffix as its encoding.
+
+**17 — `SHA-512/256` truncated and a mode invented.** It is a single NIST digest, but
+the transformation rule split it into `algorithm="SHA-512"` and `mode="256"`. Both
+wrong, and the second fabricated. Now matched by a dedicated `digest_truncated`
+production before the transformation rule.
+
+**18 — `HmacSHA512/224` split at the slash.** Same cause; a MAC over a truncated
+digest. Now re-parsed as a keyed construction with the full digest spelling.
+
+**19 — `Poly1305` split into `algorithm="Poly"` + fabricated `hash_algorithm="1305"`.**
+`Poly` was listed as a MAC constructor prefix. Poly1305 is a whole primitive name, not
+a construction wrapping a digest. The MAC regex now requires a digest-family tail, and
+Poly1305 has its own production.
+
+### Method note
+
+`str.replace()` silently no-ops when its pattern does not match. A batch of these
+fixes reported success while changing nothing, because an earlier `ruff --fix` had
+reformatted the target regions. I only noticed because I re-ran the verification script
+and saw the defects still reproducing. Subsequent edits used a tool that fails loudly
+on a non-match. **Verifying that an edit landed is not the same as trusting the script
+that made it.**
+
+### Verification after the fixes
+
+**Tests: 477 passed, 1 skipped** (up from 460).
+
+| Suite | Tests | Stage |
+|---|---:|---|
+| `test_knowledge_base.py` | 89 | 1 — unchanged |
+| `test_composite.py` | 88 | 2 |
+| `test_scanner_source.py` | 78 | 2 |
+| `test_scanner_libraries.py` | 59 | 2 |
+| `test_risk_engine.py` | 46 | 1 — unchanged |
+| `test_scanner_base.py` | 42 | 2 |
+| `test_models.py` | 28 | 1 — unchanged |
+| `test_database.py` | 22 | 1 — unchanged |
+| `test_api.py` | 22 | 1 — one test added for the new `source_languages` field |
+| `test_corpus_accuracy.py` | 3 | 2 |
+
+**Coverage: 94%** (up from 93%). Ruff clean, mypy clean.
+
+**Corpus accuracy after adding the harder forms:** 10 files, 126 evidence rows, 68 true
+positives, 0 false negatives, 0 false positives. The corpus now contains the reversed
+BouncyCastle spellings, the encoded signature form, `SHA-512/256`, `Poly1305`, a
+`logger.createHash` decoy in a file that genuinely imports node:crypto, and a Java
+class whose simple name collides with a JCA factory.
+
+The same caveat stands: the corpus is synthetic and authored alongside the rules. Its
+value went up because the adversarial review supplied cases I would not have written
+myself — which is the strongest argument in this log for having run it.
+
+### Open items added
+
+1. Two verify agents (false-positive and robustness dimensions) hit a session limit,
+   so part of those dimensions is unverified. Worth re-running.
+2. The composite parser now has 18 productions. Their interaction order is
+   load-bearing and every reordering risks a regression of the class seen four times
+   here; the 88 composite tests are the guard.
+3. `_looks_like_primitive` remains a shape heuristic. It is now backed by
+   `_is_digest_token` for the reversed case, but a provider spelling outside both
+   heuristics would still report `unparsed` — the safe outcome, and a gap.
+
+---
+
+## Stage 3 — Adversarial review checkpoint
+
+Stage 3 was fully green (733 tests, 94% coverage) before this review. Every defect below
+was found after that point. Full detail, including the ten confirmed-but-unfixed defects
+and the sequence to resume, is in [STAGE_3_REVIEW.md](STAGE_3_REVIEW.md).
+
+**Method:** 25 targeted hostile-input probes, plus a four-dimension adversarial workflow
+(fabrication, false-positives, robustness, provenance) with independent refutation-prompted
+verification. 15 candidates verified: 12 confirmed, 1 refuted, 2 verifiers session-limited.
+
+**Defects 10-16 fixed at this checkpoint:**
+
+10. A 10,000-character package name exceeded the evidence model's field bound and the
+    `ValidationError` aborted the entire scan, discarding every other manifest's findings.
+    Both new scanners lacked the per-finding guard the source scanner got in Stage 2.
+11. **CRITICAL** — firmware's `_OFFSET_BUCKET = 0x100` merged findings up to 256 bytes
+    apart, and field-filling then attached a `prime256v1` curve to an `ecdsa-with-SHA256`
+    OID 128 bytes away. Fabricated cryptographic evidence. Identity now keys on the exact
+    offset.
+12. `extra.setdefault` transferred per-detection metadata between merged findings: a 0.90
+    constant-table row carried a 0.35 string tier's review reason; a pinned
+    `cryptography==41.0.0` carried another declaration's `ssh` extra and win32 marker; a
+    compile-scope dependency was reported optional. `reconcile()` now takes a
+    `non_transferable` set that each scanner declares for its own keys.
+13. Maven identity keyed on artifactId, so `com.acme.notcrypto:bcprov-jdk18on` collapsed
+    into `org.bouncycastle:bcprov-jdk18on` and vanished from the inventory entirely.
+14. `_normalise` reduced Maven coordinates to the artifactId before lookup, so any package
+    named `bcprov-jdk18on` resolved to Bouncy Castle with its full capability list. The
+    "full coordinate also tried" path the docstring described was dead code.
+15. Duplicate declarations were silently discarded rather than surfaced, contrary to the
+    identity function's stated intent.
+16. Mock firmware findings set `offset` but not `offset_decimal`, so all bucketed to -1 and
+    same-algorithm entries in one file collapsed. 4 entries produced 2 rows.
+
+**Three tests rewritten.** All three were written in Stage 3 and asserted the defective
+behaviour — the suite was green because it checked for the wrong thing. This is the
+opposite of weakening tests to make code pass: the code was wrong and the assertions were
+corrected. Each rewritten test states in its docstring what it used to assert and why that
+was a defect. Nine regression tests added alongside.
+
+**Ten confirmed defects remain unfixed**, tabulated in STAGE_3_REVIEW.md §4. Two are
+missed detections and should be fixed first: hash-pinned and direct-URL requirements are
+silently dropped (0 findings from 3 real crypto dependencies), and firmware images under
+`build/`, `dist/`, `out/` and `target/` are skipped by an exclusion list written for source
+code.
+
+**State at checkpoint:** 750 tests passing, 1 skipped, exit 0. ruff clean, mypy clean
+(49 source files), 94% coverage. Stage 2 snapshot gate IDENTICAL — 126 evidence rows match
+field for field, so none of these fixes changed source-scanner behaviour.
+
+**Verification debt:** Stage 2's two session-limited agents, plus `review:robustness` and
+`verify:falsepos` session-limited in this review, plus defects 17-26 confirmed and unfixed.

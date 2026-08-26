@@ -1,6 +1,6 @@
 # ECDAT Phase 1 — Implementation Plan
 
-Status: **Stage 1 complete · Stage 2 complete · Stage 3 next**
+Status: **Stages 1-3 complete · Stage 4 next**
 Created: 2026-08-25 · Last updated: 2026-08-26
 Companion documents: [ARCHITECTURE.md](ARCHITECTURE.md) · [PROCESS_LOG.md](PROCESS_LOG.md)
 
@@ -53,13 +53,16 @@ labelled corpus with ground truth; 241 new tests.
 expressions correctly interpreted, raw evidence preserved, source locations captured,
 usage context captured, false-positive tests included, knowledge base remains the sole
 source of intelligence, the Stage 1 assessment pipeline consumes scanner output
-unchanged, 447 tests pass, coverage held at 93%, ruff and mypy clean.
+unchanged, 477 tests pass, coverage 94%, ruff and mypy clean.
 
-**Measured:** precision 1.000, recall 1.000 against the synthetic corpus (66 true
+**Measured:** precision 1.000, recall 1.000 against the synthetic corpus (68 true
 positives, 0 false negatives, 0 false positives) — a regression baseline rather than a
 general accuracy claim; see [TESTING.md](TESTING.md) §7.
 
-**Eleven defects found and fixed**, each with a regression test. Narratives in
+**Nineteen defects found and fixed** — eleven during construction, eight more by a
+multi-agent adversarial review run afterwards (24 candidates, 12 confirmed and
+reproduced). Three of the eight were fresh instances of the very defect class Stage 2
+was built to eliminate. Each has a regression test; narratives in
 [PROCESS_LOG.md](PROCESS_LOG.md).
 
 Original plan for this stage:
@@ -77,7 +80,24 @@ Original plan for this stage:
 Exit criteria: precision/recall measured against the labelled corpus and **reported
 as measured numbers with methodology**, not asserted.
 
-### Stage 3 — Dependency + firmware evidence (Days 6–7) — **NEXT**
+### Stage 3 — Dependency + firmware evidence (Days 6–7) — **COMPLETE**
+
+Delivered: dependency scanner (npm, pypi, maven), firmware scanner (static binary
+evidence), a generalised reconciliation mechanism shared by all three scanners, a
+minimal multi-source CBOM builder, a 19-signature firmware knowledge dataset, and
+labelled corpora for both new sources. 255 new tests.
+
+**Exit criteria met:** all three ecosystems parse; firmware evidence is conservative and
+carries provenance; all scanners feed the common evidence model; normalization and the
+knowledge base stay centralised; the CBOM holds multi-source evidence with provenance
+preserved; unknown findings remain reviewable; the risk engine consumes all three source
+types unchanged; every Stage 1/2 test still passes at its prior count; coverage 94%.
+
+**The reconciliation refactor was proved behaviour-preserving** by a 126-row x 22-field
+snapshot captured before the change and verified identical after. See
+[STAGE_3_IMPLEMENTATION.md](STAGE_3_IMPLEMENTATION.md) §2.3.
+
+Original plan for this stage:
 
 - Dependency parsers: pip (`requirements.txt`, `pyproject.toml`, `poetry.lock`),
   npm (`package.json`, `package-lock.json`), Maven (`pom.xml`, Gradle).
@@ -87,7 +107,7 @@ as measured numbers with methodology**, not asserted.
   per §11 of ARCHITECTURE.md.
 - `examples/firmware/` fixtures.
 
-### Stage 4 — Knowledge base + CBOM (Days 8–9)
+### Stage 4 — Knowledge base + CBOM (Days 8–9) — **NEXT**
 
 - Full datasets: classical, symmetric, hash, PQC algorithms; TLS/SSH/JWT protocols;
   Python/Java/JS libraries; TPM/secure-element/HSM hardware; PQC mappings.

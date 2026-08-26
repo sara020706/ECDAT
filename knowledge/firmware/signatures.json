@@ -1,0 +1,249 @@
+{
+  "schema_version": "1.0",
+  "dataset": "firmware_signatures",
+  "notice": "Static binary evidence only. This dataset supports string, constant-table and identifier matching over firmware images. It does NOT support reverse engineering, disassembly or control-flow analysis, and a match indicates PRESENCE of a pattern -- not confirmed cryptographic use. Confidence values encode that distinction and every low-confidence tier sets requires_review.",
+  "signatures": [
+    {
+      "id": "fw-aes-sbox-forward",
+      "display_name": "AES forward S-box",
+      "pattern_type": "hex",
+      "pattern": "637c777bf26b6fc53001672bfed7ab76",
+      "algorithm_token": "AES",
+      "confidence": 0.90,
+      "rationale": "The first 16 bytes of the AES forward substitution box as specified in NIST FIPS 197. A constant table is strong evidence that an AES implementation is compiled into the image, because the table exists only to serve that algorithm.",
+      "detection_tier": "constant_table",
+      "references": [
+        {"label": "NIST FIPS 197 - Advanced Encryption Standard", "url": "https://csrc.nist.gov/pubs/fips/197/final"}
+      ]
+    },
+    {
+      "id": "fw-aes-sbox-inverse",
+      "display_name": "AES inverse S-box",
+      "pattern_type": "hex",
+      "pattern": "52096ad53036a538bf40a39e81f3d7fb",
+      "algorithm_token": "AES",
+      "confidence": 0.90,
+      "rationale": "The first 16 bytes of the AES inverse substitution box (NIST FIPS 197). Its presence indicates decryption support in addition to encryption.",
+      "detection_tier": "constant_table",
+      "references": [
+        {"label": "NIST FIPS 197", "url": "https://csrc.nist.gov/pubs/fips/197/final"}
+      ]
+    },
+    {
+      "id": "fw-sha256-k-constants",
+      "display_name": "SHA-256 round constants",
+      "pattern_type": "hex",
+      "pattern": "428a2f9871374491b5c0fbcfe9b5dba5",
+      "algorithm_token": "SHA-256",
+      "confidence": 0.88,
+      "rationale": "The first four SHA-256 round constants (K[0..3]) as specified in NIST FIPS 180-4. These are derived from cube roots of primes and appear only in SHA-256 implementations.",
+      "detection_tier": "constant_table",
+      "references": [
+        {"label": "NIST FIPS 180-4 - Secure Hash Standard", "url": "https://csrc.nist.gov/pubs/fips/180-4/upd1/final"}
+      ]
+    },
+    {
+      "id": "fw-sha512-k-constants",
+      "display_name": "SHA-512 round constants",
+      "pattern_type": "hex",
+      "pattern": "428a2f98d728ae227137449123ef65cd",
+      "algorithm_token": "SHA-512",
+      "confidence": 0.88,
+      "rationale": "The first two SHA-512 round constants (NIST FIPS 180-4). The 64-bit constants distinguish SHA-512 from SHA-256, whose constants are the 32-bit truncations.",
+      "detection_tier": "constant_table",
+      "references": [
+        {"label": "NIST FIPS 180-4", "url": "https://csrc.nist.gov/pubs/fips/180-4/upd1/final"}
+      ]
+    },
+    {
+      "id": "fw-sha1-h-constants",
+      "display_name": "SHA-1 initial hash values",
+      "pattern_type": "hex",
+      "pattern": "67452301efcdab8998badcfe10325476c3d2e1f0",
+      "algorithm_token": "SHA-1",
+      "confidence": 0.80,
+      "rationale": "The five SHA-1 initial hash values (NIST FIPS 180-4). Confidence is below the SHA-256 tier because the first four of these words are also the MD5 initial state, so a short match can be ambiguous between the two.",
+      "detection_tier": "constant_table",
+      "references": [
+        {"label": "NIST FIPS 180-4", "url": "https://csrc.nist.gov/pubs/fips/180-4/upd1/final"}
+      ]
+    },
+    {
+      "id": "fw-md5-t-constants",
+      "display_name": "MD5 T-table constants",
+      "pattern_type": "hex",
+      "pattern": "d76aa478e8c7b756242070dbc1bdceee",
+      "algorithm_token": "MD5",
+      "confidence": 0.88,
+      "rationale": "The first four MD5 T-table constants (RFC 1321), derived from the sine function. These appear only in MD5 implementations.",
+      "detection_tier": "constant_table",
+      "references": [
+        {"label": "RFC 1321 - The MD5 Message-Digest Algorithm", "url": "https://www.rfc-editor.org/rfc/rfc1321"}
+      ]
+    },
+    {
+      "id": "fw-des-sbox-1",
+      "display_name": "DES S-box 1",
+      "pattern_type": "hex",
+      "pattern": "0e040d01020f0b0803060c0507000904",
+      "algorithm_token": "DES",
+      "confidence": 0.82,
+      "rationale": "DES S-box 1 in a common packed byte layout. DES was withdrawn by NIST in 2005, so its presence in current firmware is notable. Layout varies between implementations, so a non-match does not mean DES is absent.",
+      "detection_tier": "constant_table",
+      "references": [
+        {"label": "NIST withdrawal of FIPS 46-3", "url": "https://csrc.nist.gov/news/2005/withdrawal-of-fips-46-3-fips-74-and-fips-81"}
+      ]
+    },
+    {
+      "id": "fw-mbedtls-banner",
+      "display_name": "Mbed TLS version banner",
+      "pattern_type": "regex",
+      "pattern": "mbed ?TLS[ /]([0-9]+\\.[0-9]+\\.[0-9]+)",
+      "library_token": "mbedtls",
+      "confidence": 0.85,
+      "rationale": "A version banner string emitted by the Mbed TLS library. A versioned banner is strong evidence the library is linked into the image, because build systems embed it deliberately.",
+      "detection_tier": "library_banner",
+      "captures_version": true,
+      "references": [
+        {"label": "Mbed TLS", "url": "https://www.trustedfirmware.org/projects/mbed-tls/"}
+      ]
+    },
+    {
+      "id": "fw-openssl-banner",
+      "display_name": "OpenSSL version banner",
+      "pattern_type": "regex",
+      "pattern": "OpenSSL ([0-9]+\\.[0-9]+\\.[0-9]+[a-z]?)",
+      "library_token": "openssl",
+      "confidence": 0.85,
+      "rationale": "The OpenSSL version string, which the library embeds for runtime reporting. Indicates the library is present; it does not indicate which of its algorithms are reachable.",
+      "detection_tier": "library_banner",
+      "captures_version": true,
+      "references": [
+        {"label": "OpenSSL", "url": "https://www.openssl.org/"}
+      ]
+    },
+    {
+      "id": "fw-wolfssl-banner",
+      "display_name": "wolfSSL version banner",
+      "pattern_type": "regex",
+      "pattern": "wolfSSL ([0-9]+\\.[0-9]+\\.[0-9]+)",
+      "library_token": "wolfssl",
+      "confidence": 0.85,
+      "rationale": "The wolfSSL version banner, embedded by the library.",
+      "detection_tier": "library_banner",
+      "captures_version": true,
+      "references": [
+        {"label": "wolfSSL", "url": "https://www.wolfssl.com/"}
+      ]
+    },
+    {
+      "id": "fw-tinycrypt-marker",
+      "display_name": "TinyCrypt identifier",
+      "pattern_type": "regex",
+      "pattern": "tinycrypt",
+      "library_token": "tinycrypt",
+      "confidence": 0.65,
+      "rationale": "An identifier string for the TinyCrypt library. No version is embedded, so this is weaker than a versioned banner -- the string could also appear in a comment or a path.",
+      "detection_tier": "library_identifier",
+      "references": [
+        {"label": "TinyCrypt", "url": "https://github.com/intel/tinycrypt"}
+      ]
+    },
+    {
+      "id": "fw-oid-rsa-encryption",
+      "display_name": "rsaEncryption OID (1.2.840.113549.1.1.1)",
+      "pattern_type": "hex",
+      "pattern": "2a864886f70d010101",
+      "algorithm_token": "RSA",
+      "confidence": 0.70,
+      "rationale": "The DER encoding of the rsaEncryption object identifier. A structured, unambiguous encoding -- but it may sit in certificate-parsing code that is never exercised, so this is evidence of capability rather than of use.",
+      "detection_tier": "oid",
+      "references": [
+        {"label": "RFC 8017 - PKCS #1 v2.2", "url": "https://www.rfc-editor.org/rfc/rfc8017"}
+      ]
+    },
+    {
+      "id": "fw-oid-ecdsa-sha256",
+      "display_name": "ecdsa-with-SHA256 OID (1.2.840.10045.4.3.2)",
+      "pattern_type": "hex",
+      "pattern": "2a8648ce3d040302",
+      "algorithm_token": "ECDSA",
+      "hash_token": "SHA-256",
+      "confidence": 0.72,
+      "rationale": "The DER encoding of the ecdsa-with-SHA256 signature algorithm identifier. The OID names both the signing algorithm and the digest.",
+      "detection_tier": "oid",
+      "references": [
+        {"label": "RFC 5758 - Additional Algorithms for DSA and ECDSA", "url": "https://www.rfc-editor.org/rfc/rfc5758"}
+      ]
+    },
+    {
+      "id": "fw-oid-prime256v1",
+      "display_name": "prime256v1 / P-256 curve OID (1.2.840.10045.3.1.7)",
+      "pattern_type": "hex",
+      "pattern": "2a8648ce3d030107",
+      "algorithm_token": "ECDSA",
+      "curve_token": "P-256",
+      "confidence": 0.70,
+      "rationale": "The DER encoding of the prime256v1 named-curve OID. Establishes the curve; the algorithm token records ECDSA because that is the common use, and a KeyAgreement context would indicate ECDH instead -- which a binary does not reveal.",
+      "detection_tier": "oid",
+      "references": [
+        {"label": "RFC 5480 - Elliptic Curve Cryptography Subject Public Key Information", "url": "https://www.rfc-editor.org/rfc/rfc5480"}
+      ]
+    },
+    {
+      "id": "fw-symbol-aes",
+      "display_name": "AES symbol name",
+      "pattern_type": "regex",
+      "pattern": "\\b(?:mbedtls_aes|AES_set_encrypt_key|aes_encrypt|rijndael)\\w*",
+      "algorithm_token": "AES",
+      "confidence": 0.68,
+      "rationale": "A function symbol name from a known AES implementation. A named symbol indicates the function is linked in, but presence in a symbol table is not evidence that it is called.",
+      "detection_tier": "symbol",
+      "references": []
+    },
+    {
+      "id": "fw-symbol-rsa",
+      "display_name": "RSA symbol name",
+      "pattern_type": "regex",
+      "pattern": "\\b(?:mbedtls_rsa|RSA_private_decrypt|RSA_public_encrypt|rsa_pkcs1)\\w*",
+      "algorithm_token": "RSA",
+      "confidence": 0.68,
+      "rationale": "A function symbol name from a known RSA implementation.",
+      "detection_tier": "symbol",
+      "references": []
+    },
+    {
+      "id": "fw-symbol-ecdsa",
+      "display_name": "ECDSA symbol name",
+      "pattern_type": "regex",
+      "pattern": "\\b(?:mbedtls_ecdsa|ECDSA_do_sign|ecdsa_sign|ecdsa_verify)\\w*",
+      "algorithm_token": "ECDSA",
+      "confidence": 0.68,
+      "rationale": "A function symbol name from a known ECDSA implementation.",
+      "detection_tier": "symbol",
+      "references": []
+    },
+    {
+      "id": "fw-symbol-sha256",
+      "display_name": "SHA-256 symbol name",
+      "pattern_type": "regex",
+      "pattern": "\\b(?:mbedtls_sha256|SHA256_Init|sha256_update|sha256_final)\\w*",
+      "algorithm_token": "SHA-256",
+      "confidence": 0.68,
+      "rationale": "A function symbol name from a known SHA-256 implementation.",
+      "detection_tier": "symbol",
+      "references": []
+    },
+    {
+      "id": "fw-string-algorithm-name",
+      "display_name": "Bare algorithm name in a string",
+      "pattern_type": "regex",
+      "pattern": "\\b(RSA|ECDSA|ECDH|AES|3DES|DES|MD5|SHA-?1|SHA-?256|SHA-?384|SHA-?512|ChaCha20|HMAC|Ed25519|X25519)\\b",
+      "confidence": 0.35,
+      "rationale": "An algorithm name appearing as text. This is the weakest tier by a wide margin: the string may be a log message, a help text, a copyright notice, a configuration key or a name the firmware merely rejects. The algorithm token is recorded from the match, but every finding at this tier sets requires_review because the string alone does not establish that the algorithm is implemented, let alone used.",
+      "detection_tier": "string",
+      "algorithm_from_capture": true,
+      "references": []
+    }
+  ]
+}

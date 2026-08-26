@@ -34,7 +34,7 @@ the repository**. That is ECDAT's core architectural differentiator.
 
 ## Status
 
-**Phase 1 — Stage 1 (foundation) complete and verified.**
+**Phase 1 — Stages 1-3 complete and verified.**
 
 | | |
 |---|---|
@@ -44,16 +44,21 @@ the repository**. That is ECDAT's core architectural differentiator.
 | API | Health, capabilities, 8 read-only knowledge endpoints |
 | Frontend | Layout, Overview, functional Knowledge Explorer |
 | Deployment | `docker compose up` — verified end to end |
-| Tests | **206 passing**, 93% coverage, ruff + mypy clean |
+| Source scanner | Python, Java, JavaScript, TypeScript/TSX — AST-based |
+| Dependency scanner | npm, pip/Python, Maven/Gradle manifests |
+| Firmware scanner | static binary evidence — conservative, labelled simulated |
+| CBOM | multi-source, provenance preserved |
+| Tests | **732 passing**, 94% coverage, ruff + mypy clean |
 | Invariants | **10/10 verified** against the running system |
 
-**Not yet implemented:** scanners (Stage 2–3), CBOM generation and re-evaluation
-endpoints (Stage 4), migration engine (Stage 5), data-bearing UI pages (Stage 6).
+**Not yet implemented:** hardware and network scanners, CBOM export and the
+re-evaluation HTTP endpoint (Stage 4), migration engine (Stage 5), data-bearing UI pages
+(Stage 6).
 `GET /api/v1/capabilities` reports precisely what this build does.
 
 See [docs/PHASE_1_DOD.md](docs/PHASE_1_DOD.md) for per-requirement status and
-[docs/PROCESS_LOG.md](docs/PROCESS_LOG.md) for every decision and the five defects
-found and fixed along the way.
+[docs/PROCESS_LOG.md](docs/PROCESS_LOG.md) for every decision and the 24 defects found
+and fixed along the way.
 
 ## Quick start
 
@@ -82,8 +87,9 @@ Frontend at http://localhost:8080 · API docs at http://localhost:8000/docs
 | [DATABASE.md](docs/DATABASE.md) | Schema and the invariants it enforces |
 | [API.md](docs/API.md) | Endpoints, conventions, what is not yet implemented |
 | [TESTING.md](docs/TESTING.md) | What is tested and what is not |
-| [SCANNER_RULES.md](docs/SCANNER_RULES.md) | Scanner contract and rule design *(implementation: Stage 2–3)* |
+| [SCANNER_RULES.md](docs/SCANNER_RULES.md) | Scanner rules, composite token grammar, measured accuracy |
 | [HARDWARE_INTERFACE.md](docs/HARDWARE_INTERFACE.md) | Hardware plugin contract *(implementation: Stage 3)* |
+| [STAGE_3_IMPLEMENTATION.md](docs/STAGE_3_IMPLEMENTATION.md) | Dependency and firmware scanners, reconciliation refactor, multi-source CBOM |
 | [PHASE_2_HANDOFF.md](docs/PHASE_2_HANDOFF.md) | Extension seams, invariants to preserve, open items |
 
 ---

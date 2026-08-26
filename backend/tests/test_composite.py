@@ -328,3 +328,115 @@ class TestUnparsedIsHonest:
 
     def test_quotes_are_stripped(self) -> None:
         assert parse_composite('"SHA256withRSA"').algorithm == "RSA"
+
+
+class TestReversedAndEncodedSignatureForms:
+    """Regressions from the Stage 2 adversarial review.
+
+    Every one of these was the *same class* as the original Stage 1 defect: the
+    parser picked the wrong half of a composite, or invented a field. That the class
+    recurred four more times after being "fixed" is the argument for testing token
+    grammars exhaustively rather than by example.
+    """
+
+    @pytest.mark.parametrize(
+        ("token", "algorithm", "hash_algorithm"),
+        [
+            # BouncyCastle registers the reversed spelling for several signatures.
+            ("ECDSAWITHSHA1", "ECDSA", "SHA-1"),
+            ("DSAWITHSHA1", "DSA", "SHA-1"),
+            ("RSAWITHSHA256", "RSA", "SHA-256"),
+            ("ECDSAwithSHA256", "ECDSA", "SHA-256"),
+            ("ECDSAWITHSHA512", "ECDSA", "SHA-512"),
+        ],
+    )
+    def test_reversed_spelling_still_yields_the_signing_algorithm(
+        self, token: str, algorithm: str, hash_algorithm: str
+    ) -> None:
+        """`<signer>with<digest>` must not report the digest as the algorithm.
+
+        The regex is order-blind, so the original guard -- which checked only the
+        right-hand half -- accepted `SHA1` as a signing algorithm and emitted
+        `algorithm=SHA1, hash=ECDSA`. That asserts ECDSA is a hash function, and
+        classifies an ECDSA signature as QUANTUM_IMPACT rather than
+        QUANTUM_VULNERABLE.
+        """
+        parts = parse_composite(token)
+        assert parts.algorithm == algorithm, (
+            f"{token} must report the signing algorithm {algorithm}, not "
+            f"{parts.algorithm}"
+        )
+        assert parts.hash_algorithm == hash_algorithm
+
+    def test_both_halves_digests_declines_rather_than_guessing(self) -> None:
+        """If neither half can be identified as the signer, guessing is wrong."""
+        parts = parse_composite("SHA256withSHA512")
+        assert not parts.parsed
+        assert parts.algorithm is None
+        assert parts.notes
+
+    @pytest.mark.parametrize(
+        ("token", "algorithm", "hash_algorithm"),
+        [
+            ("SHA256withRSA/PSS", "RSA", "SHA-256"),
+            ("SHA1withRSA/ISO9796-2", "RSA", "SHA-1"),
+            ("SHA256withECDSA/CVC-ECDSA", "ECDSA", "SHA-256"),
+        ],
+    )
+    def test_signature_with_encoding_suffix(
+        self, token: str, algorithm: str, hash_algorithm: str
+    ) -> None:
+        """A bare `"/" in token` test forced these into the cipher-transformation
+        production, leaving `algorithm="SHA256withRSA"` undecomposed and recording
+        the signature encoding as a cipher mode."""
+        parts = parse_composite(token)
+        assert parts.algorithm == algorithm
+        assert parts.hash_algorithm == hash_algorithm
+        assert parts.usage_hint is CryptoUsage.SIGNATURE
+        assert parts.grammar == "jca_signature_encoded"
+
+    @pytest.mark.parametrize(
+        ("token", "expected"),
+        [
+            ("SHA-512/256", "SHA-512/256"),
+            ("SHA-512/224", "SHA-512/224"),
+            ("SHA512/256", "SHA-512/256"),
+        ],
+    )
+    def test_truncated_sha2_is_one_digest_not_a_transformation(
+        self, token: str, expected: str
+    ) -> None:
+        """SHA-512/256 is a single NIST digest. The transformation rule truncated it
+        to SHA-512 and recorded "256" as a cipher mode -- a fabricated field."""
+        parts = parse_composite(token)
+        assert parts.algorithm == expected
+        assert parts.mode is None
+        assert parts.usage_hint is CryptoUsage.HASHING
+
+    def test_hmac_over_a_truncated_digest(self) -> None:
+        parts = parse_composite("HmacSHA512/224")
+        assert parts.algorithm == "HMAC"
+        assert parts.hash_algorithm == "SHA-512/224"
+        assert parts.usage_hint is CryptoUsage.MAC
+        assert parts.mode is None
+
+    @pytest.mark.parametrize("token", ["Poly1305", "Poly1305-AES", "poly1305"])
+    def test_poly1305_is_a_whole_primitive_name(self, token: str) -> None:
+        """Treating `Poly` as a MAC constructor prefix split the name into
+        `algorithm="Poly"` plus a fabricated `hash_algorithm="1305"`."""
+        parts = parse_composite(token)
+        assert parts.algorithm == "Poly1305"
+        assert parts.hash_algorithm is None
+        assert parts.usage_hint is CryptoUsage.MAC
+
+    def test_cipher_transformations_are_unaffected(self) -> None:
+        """The signature and digest guards must not disturb genuine transformations."""
+        for token, algorithm, mode in (
+            ("AES/GCM/NoPadding", "AES", "GCM"),
+            ("AES/CBC/PKCS5Padding", "AES", "CBC"),
+            ("DESede/CBC/PKCS5Padding", "DESede", "CBC"),
+            ("RSA/ECB/OAEPWithSHA-256AndMGF1Padding", "RSA", "ECB"),
+        ):
+            parts = parse_composite(token)
+            assert parts.algorithm == algorithm, token
+            assert parts.mode == mode, token

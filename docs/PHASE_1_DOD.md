@@ -5,7 +5,7 @@ when it is implemented **and** verified, with the verification named.
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done + verified
 
-Last updated: 2026-08-26 (Stage 2 complete — source-code scanner built and verified)
+Last updated: 2026-08-26 (Stage 3 complete — dependency + firmware scanners, multi-source CBOM)
 
 ---
 
@@ -18,8 +18,8 @@ Last updated: 2026-08-26 (Stage 2 complete — source-code scanner built and ver
 | [x] | JavaScript scanning works | 36 evidence rows; `node:crypto`, WebCrypto, `jsonwebtoken`, `jose`, `crypto-js` |
 | [x] | TypeScript scanning works | 18 evidence rows; **dedicated grammar verified necessary** — the JS grammar produces 22 ERROR nodes on `.ts` |
 | [x] | TSX parsing verified | Distinct third grammar; findings from inside JSX callbacks and generic components |
-| [ ] | Dependency scanning works | Stage 3 |
-| [ ] | Simulated firmware evidence works | Stage 3 |
+| [x] | Dependency scanning works | npm, pypi, maven; 63 evidence rows from the corpus; 79 tests; zero findings claim an algorithm |
+| [x] | Simulated firmware evidence works | 6 images, 26 evidence rows, 62 tests; false-signature control capped at the string tier; zero fabricated key sizes |
 
 ## Intelligence
 
@@ -36,7 +36,7 @@ Last updated: 2026-08-26 (Stage 2 complete — source-code scanner built and ver
 | | Item | Verification |
 |---|---|---|
 | [x] | Evidence stored separately from assessment | Separate tables, one-to-many; 22 schema tests; verified on live PostgreSQL |
-| [~] | CBOM generation works | Models complete; builder is Stage 4 |
+| [x] | CBOM generation works | Minimal multi-source builder: 215 entries across three source types, provenance preserved, 37 tests |
 | [ ] | JSON export works | Stage 4 |
 | [x] | CBOM is explainable | All 8 §32 questions answerable from evidence + assessment (asserted) |
 | [x] | CBOM versioning works | `cbom_version`, `knowledge_base_version`, `risk_model_version` on every document |
@@ -75,11 +75,11 @@ Last updated: 2026-08-26 (Stage 2 complete — source-code scanner built and ver
 
 | | Item | Verification |
 |---|---|---|
-| [x] | Tests pass | 447 passed, 1 skipped; ruff clean; mypy clean |
-| [x] | Critical logic >70% coverage | 93% total, held across Stage 2; knowledge 89-94%, risk engine 95%, scanner 90-100%, models 93-100% |
+| [x] | Tests pass | 732 passed, 1 skipped; ruff clean; mypy clean across 49 source files |
+| [x] | Critical logic >70% coverage | 94% total; knowledge 89-94%, risk engine 95%, scanners 91-100%, CBOM 97-100%, models 93-100% |
 | [x] | Docker Compose works | Verified from clean build: db + backend + frontend, migrations auto-applied |
 | [~] | Documentation complete | 10 of 11 written; `SCANNER_RULES.md` now documents the shipped scanner; `HARDWARE_INTERFACE.md` still specifies a contract pending Stage 3 implementation |
-| [x] | No known critical errors | 16 defects found and fixed across Stages 1-2 (5 + 11), all regression-tested; open items in `PHASE_2_HANDOFF.md` §5 and `SCANNER_RULES.md` §14 |
+| [x] | No known critical errors | 24 defects found and fixed across Stages 1-2 (5 + 11 + 8 from adversarial review), all regression-tested; open items in `PHASE_2_HANDOFF.md` §5 and `SCANNER_RULES.md` §14 |
 | [x] | Phase 2 handoff document exists | `PHASE_2_HANDOFF.md` |
 
 ---
@@ -90,14 +90,15 @@ Last updated: 2026-08-26 (Stage 2 complete — source-code scanner built and ver
 |---|---|---|
 | [x] | `tree-sitter-typescript` verified, not assumed | JS grammar control: 22 ERROR nodes on `.ts`, 8 on `.tsx`; dedicated grammars clean |
 | [x] | AST-based discovery working | All rules match call expressions and imports; comment nodes excluded at traversal |
-| [x] | Composite expressions correctly interpreted | 14 grammars; `SHA256withRSA` → RSA + SHA-256 + signature; 71 composite tests |
+| [x] | Composite expressions correctly interpreted | 18 productions; `SHA256withRSA` → RSA + SHA-256 + signature; reversed and encoded forms handled; 88 composite tests |
+| [x] | Adversarially reviewed | 24 candidates from 4 independent reviewers; 12 confirmed and reproduced; 8 distinct defects fixed |
 | [x] | Raw evidence preserved | `extra.raw_algorithm_token` plus full call in `raw_evidence` |
 | [x] | Source locations captured | file, line, column, end_line; repository-relative |
 | [x] | Usage context captured | `usage` = role, `extra.operation` = sign/verify/keygen/encrypt/decrypt |
 | [x] | False-positive tests included | 5 control files, zero findings; import-table and AST traversal suppress structurally |
 | [x] | Knowledge base remains sole source of intelligence | AST-based test over every scanner module |
 | [x] | Assessment pipeline consumes scanner output | 119 evidence rows flow end to end; all carry both versions |
-| [x] | Full regression suite passes | 447 tests; every Stage 1 suite at its original count |
+| [x] | Full regression suite passes | 732 tests; every Stage 1 and Stage 2 suite at its exact prior count |
 | [x] | Documentation updated | SCANNER_RULES, ARCHITECTURE, TESTING, PROCESS_LOG, IMPLEMENTATION_PLAN, this file |
 
 ---

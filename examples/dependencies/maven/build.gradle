@@ -1,0 +1,41 @@
+// Labelled Gradle build script for the ECDAT dependency corpus.
+//
+// Gradle scripts are programs, so ECDAT matches declarations textually and reports
+// them at lower confidence. Declarations built from variables are deliberately
+// included here to document that they are NOT recovered.
+
+plugins {
+    id 'java'
+}
+
+/* A block comment mentioning
+   implementation 'org.bouncycastle:bcprov-jdk18on:1.77'
+   which must not be detected. */
+
+def bcVersion = '1.77'
+
+dependencies {
+    // String-notation declarations: recoverable
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.77'
+    implementation "io.jsonwebtoken:jjwt-api:0.12.5"
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.5'
+    implementation 'com.google.guava:guava:33.0.0-jre'
+
+    // Map notation: recoverable
+    implementation group: 'org.apache.commons', name: 'commons-codec', version: '1.16.1'
+
+    // Test configuration
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+
+    // compileOnly
+    compileOnly 'org.projectlombok:lombok:1.18.30'
+
+    // Variable interpolation: NOT recoverable without executing the script.
+    // Documented as a limitation rather than guessed at.
+    implementation "org.bouncycastle:bcpkix-jdk18on:$bcVersion"
+
+    // Version catalog reference: NOT recoverable
+    implementation libs.some.library
+
+    // implementation 'commented:out:1.0'
+}
