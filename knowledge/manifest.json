@@ -1,0 +1,36 @@
+{
+  "knowledge_base_name": "ECDAT Cryptographic Knowledge Base",
+  "version": "1.0.0",
+  "updated_at": "2026-08-25",
+  "schema_version": "1.0",
+  "datasets": {
+    "algorithms": [
+      "algorithms/classical.json",
+      "algorithms/symmetric.json",
+      "algorithms/hash.json",
+      "algorithms/pqc.json"
+    ],
+    "protocols": [
+      "protocols/tls.json",
+      "protocols/ssh.json",
+      "protocols/jwt.json"
+    ],
+    "libraries": [
+      "libraries/python.json",
+      "libraries/java.json",
+      "libraries/javascript.json"
+    ],
+    "hardware": [
+      "hardware/tpm.json",
+      "hardware/secure_elements.json",
+      "hardware/hsm.json"
+    ],
+    "risk": [
+      "risk/risk_rules.json"
+    ],
+    "migration": [
+      "migration/pqc_mappings.json"
+    ]
+  },
+  "notes": "Quantum classifications state attack mechanisms and cite standards documents. This knowledge base contains no predictions about when cryptographically relevant quantum computers may exist; such timelines are not established fact and are deliberately excluded."
+}

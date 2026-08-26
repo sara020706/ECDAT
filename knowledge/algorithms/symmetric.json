@@ -1,0 +1,264 @@
+{
+  "schema_version": "1.0",
+  "dataset": "symmetric",
+  "algorithms": [
+    {
+      "id": "aes",
+      "display_name": "AES",
+      "names": [
+        "AES",
+        "AES-128",
+        "AES-192",
+        "AES-256",
+        "AESGCM",
+        "AESCCM",
+        "Rijndael",
+        "aes-256-gcm",
+        "aes-128-cbc",
+        "A128GCM",
+        "A256GCM"
+      ],
+      "family": "symmetric",
+      "roles": [
+        "encryption"
+      ],
+      "quantum_classification": "QUANTUM_IMPACT",
+      "quantum_rationale": "Grover's algorithm provides at most a quadratic speedup for exhaustive key search, reducing the effective security of an n-bit symmetric key to approximately n/2 bits against an idealised quantum adversary. This weakens but does not break AES. Actual advantage is further limited because Grover's algorithm parallelises poorly. Key-size-specific assessment is given in the key size bands. NIST SP 800-131A Rev. 3 and NIST IR 8547 treat AES with adequate key length as suitable for continued use.",
+      "key_size_bands": [
+        {
+          "max_exclusive": 128,
+          "classical_strength": "inadequate",
+          "note": "Key lengths below 128 bits are disallowed by NIST SP 800-131A."
+        },
+        {
+          "min": 128,
+          "max_exclusive": 192,
+          "classical_strength": "acceptable_legacy",
+          "note": "AES-128 is classically acceptable and NIST-approved. ECDAT bands it as acceptable_legacy rather than acceptable because under the Grover square-root model its effective quantum security is approximately 64 bits, against approximately 128 bits for AES-256. Where protected data has a long lifetime, AES-256 is the appropriate parameter upgrade."
+        },
+        {
+          "min": 192,
+          "max_exclusive": 256,
+          "classical_strength": "acceptable",
+          "note": "AES-192 offers approximately 96 bits of security under the Grover square-root model."
+        },
+        {
+          "min": 256,
+          "classical_strength": "acceptable",
+          "note": "AES-256 offers approximately 128 bits of security under the Grover square-root model, which is generally considered adequate."
+        }
+      ],
+      "standard_status": "Specified in NIST FIPS 197; approved modes in NIST SP 800-38 series.",
+      "references": [
+        {
+          "label": "NIST FIPS 197 - Advanced Encryption Standard (AES)",
+          "url": "https://csrc.nist.gov/pubs/fips/197/final"
+        },
+        {
+          "label": "NIST SP 800-131A Rev. 3 - Transitioning the Use of Cryptographic Algorithms and Key Lengths",
+          "url": "https://csrc.nist.gov/pubs/sp/800/131/a/r3/ipd"
+        },
+        {
+          "label": "NIST IR 8547 - Transition to Post-Quantum Cryptography Standards",
+          "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"
+        },
+        {
+          "label": "Grover, L.K. (1996) A fast quantum mechanical algorithm for database search",
+          "url": "https://doi.org/10.1145/237814.237866"
+        }
+      ]
+    },
+    {
+      "id": "3des",
+      "display_name": "Triple DES",
+      "names": [
+        "3DES",
+        "TripleDES",
+        "DESede",
+        "TDEA",
+        "des-ede3-cbc",
+        "DES3"
+      ],
+      "family": "symmetric",
+      "roles": [
+        "encryption"
+      ],
+      "quantum_classification": "QUANTUM_IMPACT",
+      "quantum_rationale": "Grover's algorithm gives at most a quadratic speedup against symmetric key search. However, the dominant concern for Triple DES is classical rather than quantum: its 64-bit block size permits practical birthday-bound attacks (Sweet32), and NIST SP 800-131A Rev. 2 disallowed Triple DES for encryption after 2023. It should be replaced regardless of quantum considerations.",
+      "deprecated": true,
+      "deprecation_note": "Disallowed for encryption by NIST SP 800-131A Rev. 2 after 2023, primarily due to its 64-bit block size and the resulting birthday-bound attacks.",
+      "key_size_bands": [
+        {
+          "min": 1,
+          "classical_strength": "broken",
+          "note": "Deprecated by NIST at all key lengths for encryption; the 64-bit block size is the limiting weakness, not the key length."
+        }
+      ],
+      "standard_status": "Disallowed for encryption by NIST SP 800-131A Rev. 2 (post-2023).",
+      "references": [
+        {
+          "label": "NIST SP 800-131A Rev. 2 - Transitioning the Use of Cryptographic Algorithms and Key Lengths",
+          "url": "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final"
+        },
+        {
+          "label": "NIST SP 800-67 Rev. 2 - Recommendation for the Triple Data Encryption Algorithm (TDEA) Block Cipher",
+          "url": "https://csrc.nist.gov/pubs/sp/800/67/r2/final"
+        },
+        {
+          "label": "Bhargavan, K. and Leurent, G. (2016) On the Practical (In-)Security of 64-bit Block Ciphers (Sweet32)",
+          "url": "https://doi.org/10.1145/2976749.2978423"
+        }
+      ]
+    },
+    {
+      "id": "des",
+      "display_name": "DES",
+      "names": [
+        "DES",
+        "des-cbc",
+        "DESKeySpec"
+      ],
+      "family": "symmetric",
+      "roles": [
+        "encryption"
+      ],
+      "quantum_classification": "QUANTUM_IMPACT",
+      "quantum_rationale": "DES is broken by classical exhaustive search of its 56-bit key space and has been withdrawn by NIST since 2005. Quantum considerations are irrelevant to the conclusion: it must not be used, independent of any quantum threat.",
+      "deprecated": true,
+      "deprecation_note": "Withdrawn by NIST in 2005. The 56-bit key is exhaustible by classical brute force.",
+      "key_size_bands": [
+        {
+          "min": 1,
+          "classical_strength": "broken",
+          "note": "56-bit effective key length is exhaustible with classical hardware."
+        }
+      ],
+      "standard_status": "Withdrawn by NIST (FIPS 46-3 withdrawn 2005).",
+      "references": [
+        {
+          "label": "NIST SP 800-131A Rev. 2",
+          "url": "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final"
+        },
+        {
+          "label": "NIST Withdrawal of FIPS 46-3, FIPS 74, FIPS 81 (Federal Register, 2005)",
+          "url": "https://csrc.nist.gov/news/2005/withdrawal-of-fips-46-3-fips-74-and-fips-81"
+        }
+      ]
+    },
+    {
+      "id": "chacha20",
+      "display_name": "ChaCha20",
+      "names": [
+        "ChaCha20",
+        "ChaCha20Poly1305",
+        "chacha20-poly1305",
+        "XChaCha20",
+        "ChaCha"
+      ],
+      "family": "symmetric",
+      "roles": [
+        "encryption"
+      ],
+      "quantum_classification": "QUANTUM_IMPACT",
+      "quantum_rationale": "ChaCha20 uses a 256-bit key. Grover's algorithm provides at most a quadratic speedup for key search, giving approximately 128 bits of effective security against an idealised quantum adversary, which is generally considered adequate. It is classified as QUANTUM_IMPACT rather than QUANTUM_RESILIENT because the Grover speedup is a real, if bounded, reduction in security margin.",
+      "key_size_bands": [
+        {
+          "min": 256,
+          "classical_strength": "acceptable",
+          "note": "256-bit key gives approximately 128 bits of security under the Grover square-root model."
+        }
+      ],
+      "standard_status": "Specified in RFC 8439 (ChaCha20 and Poly1305 for IETF Protocols). Not a NIST-approved algorithm for FIPS-validated use.",
+      "references": [
+        {
+          "label": "RFC 8439 - ChaCha20 and Poly1305 for IETF Protocols",
+          "url": "https://www.rfc-editor.org/rfc/rfc8439"
+        },
+        {
+          "label": "Grover, L.K. (1996)",
+          "url": "https://doi.org/10.1145/237814.237866"
+        }
+      ]
+    },
+    {
+      "id": "rc4",
+      "display_name": "RC4",
+      "names": [
+        "RC4",
+        "ARCFOUR",
+        "ARC4",
+        "rc4"
+      ],
+      "family": "symmetric",
+      "roles": [
+        "encryption"
+      ],
+      "quantum_classification": "QUANTUM_IMPACT",
+      "quantum_rationale": "RC4 is broken by classical cryptanalysis of its keystream biases, independent of any quantum consideration. RFC 7465 prohibits its use in TLS.",
+      "deprecated": true,
+      "deprecation_note": "Prohibited in TLS by RFC 7465 due to practical plaintext-recovery attacks arising from keystream biases.",
+      "key_size_bands": [
+        {
+          "min": 1,
+          "classical_strength": "broken",
+          "note": "Broken by classical cryptanalysis at all key lengths."
+        }
+      ],
+      "standard_status": "Prohibited in TLS by RFC 7465. Never a NIST-approved algorithm.",
+      "references": [
+        {
+          "label": "RFC 7465 - Prohibiting RC4 Cipher Suites",
+          "url": "https://www.rfc-editor.org/rfc/rfc7465"
+        },
+        {
+          "label": "AlFardan et al. (2013) On the Security of RC4 in TLS",
+          "url": "https://www.usenix.org/conference/usenixsecurity13/technical-sessions/paper/alFardan"
+        }
+      ]
+    },
+    {
+      "id": "hmac",
+      "display_name": "HMAC",
+      "names": [
+        "HMAC",
+        "HS256",
+        "HS384",
+        "HS512",
+        "hmac-sha256"
+      ],
+      "family": "mac",
+      "roles": [
+        "mac"
+      ],
+      "quantum_classification": "QUANTUM_IMPACT",
+      "quantum_rationale": "HMAC security depends on the key length and the underlying hash function rather than on problems Shor's algorithm addresses. Grover's algorithm gives at most a quadratic speedup against key search, so an adequately sized key retains meaningful security. HMAC is not broken by known quantum algorithms, but its margin is reduced.",
+      "key_size_bands": [
+        {
+          "max_exclusive": 112,
+          "classical_strength": "inadequate",
+          "note": "NIST SP 800-107 recommends HMAC keys of at least the security strength required."
+        },
+        {
+          "min": 112,
+          "max_exclusive": 256,
+          "classical_strength": "acceptable"
+        },
+        {
+          "min": 256,
+          "classical_strength": "acceptable"
+        }
+      ],
+      "standard_status": "Specified in NIST FIPS 198-1 and RFC 2104.",
+      "references": [
+        {
+          "label": "NIST FIPS 198-1 - The Keyed-Hash Message Authentication Code (HMAC)",
+          "url": "https://csrc.nist.gov/pubs/fips/198-1/final"
+        },
+        {
+          "label": "NIST SP 800-107 Rev. 1 - Recommendation for Applications Using Approved Hash Algorithms",
+          "url": "https://csrc.nist.gov/pubs/sp/800/107/r1/final"
+        }
+      ]
+    }
+  ]
+}

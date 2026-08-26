@@ -1,0 +1,371 @@
+{
+  "schema_version": "1.0",
+  "dataset": "classical_asymmetric",
+  "algorithms": [
+    {
+      "id": "rsa",
+      "display_name": "RSA",
+      "names": [
+        "RSA",
+        "rsaEncryption",
+        "RSA-PSS",
+        "RSASSA-PSS",
+        "RSAES-OAEP",
+        "RS256",
+        "RS384",
+        "RS512",
+        "PS256",
+        "generate_private_key",
+        "RSAPrivateKey",
+        "RSAPublicKey"
+      ],
+      "family": "asymmetric",
+      "roles": [
+        "signature",
+        "key_establishment",
+        "encryption"
+      ],
+      "quantum_classification": "QUANTUM_VULNERABLE",
+      "quantum_rationale": "RSA security rests on the hardness of integer factorisation. Shor's algorithm factors integers in polynomial time on a fault-tolerant quantum computer of sufficient scale, which would recover the private key from the public key. NIST IR 8547 identifies RSA as a quantum-vulnerable algorithm to be transitioned away from.",
+      "key_size_bands": [
+        {
+          "max_exclusive": 1024,
+          "classical_strength": "broken",
+          "note": "Below 1024-bit modulus is considered broken against classical adversaries."
+        },
+        {
+          "min": 1024,
+          "max_exclusive": 2048,
+          "classical_strength": "inadequate",
+          "note": "NIST SP 800-57 Part 1 Rev. 5 disallows RSA below 2048 bits for new use."
+        },
+        {
+          "min": 2048,
+          "max_exclusive": 3072,
+          "classical_strength": "acceptable_legacy",
+          "note": "2048-bit RSA provides approximately 112 bits of classical security strength per NIST SP 800-57."
+        },
+        {
+          "min": 3072,
+          "max_exclusive": 7680,
+          "classical_strength": "acceptable",
+          "note": "3072-bit RSA provides approximately 128 bits of classical security strength."
+        },
+        {
+          "min": 7680,
+          "classical_strength": "acceptable",
+          "note": "Larger moduli increase classical strength but do not mitigate Shor's algorithm."
+        }
+      ],
+      "standard_status": "Specified in RFC 8017 (PKCS #1 v2.2); approved for classical use in NIST SP 800-56B and FIPS 186-5 (signatures).",
+      "references": [
+        {
+          "label": "NIST SP 800-57 Part 1 Rev. 5 - Recommendation for Key Management",
+          "url": "https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final"
+        },
+        {
+          "label": "NIST IR 8547 - Transition to Post-Quantum Cryptography Standards",
+          "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"
+        },
+        {
+          "label": "Shor, P.W. (1997) Polynomial-Time Algorithms for Prime Factorization and Discrete Logarithms on a Quantum Computer",
+          "url": "https://doi.org/10.1137/S0097539795293172"
+        },
+        {
+          "label": "RFC 8017 - PKCS #1: RSA Cryptography Specifications Version 2.2",
+          "url": "https://www.rfc-editor.org/rfc/rfc8017"
+        }
+      ]
+    },
+    {
+      "id": "ecdsa",
+      "display_name": "ECDSA",
+      "names": [
+        "ECDSA",
+        "ES256",
+        "ES384",
+        "ES512",
+        "EllipticCurvePrivateKey",
+        "SECP256R1",
+        "SECP384R1"
+      ],
+      "family": "asymmetric",
+      "roles": [
+        "signature"
+      ],
+      "quantum_classification": "QUANTUM_VULNERABLE",
+      "quantum_rationale": "ECDSA security rests on the hardness of the elliptic curve discrete logarithm problem. Shor's algorithm solves discrete logarithms in polynomial time on a sufficiently large fault-tolerant quantum computer, permitting recovery of the private key from the public key. NIST IR 8547 identifies ECDSA as quantum-vulnerable.",
+      "curves": [
+        "P-256",
+        "P-384",
+        "P-521",
+        "secp256r1",
+        "secp384r1",
+        "secp521r1",
+        "secp256k1"
+      ],
+      "key_size_bands": [
+        {
+          "max_exclusive": 224,
+          "classical_strength": "inadequate",
+          "note": "Curves below 224 bits are disallowed for new use by NIST SP 800-57."
+        },
+        {
+          "min": 224,
+          "max_exclusive": 256,
+          "classical_strength": "acceptable_legacy"
+        },
+        {
+          "min": 256,
+          "classical_strength": "acceptable",
+          "note": "P-256 provides approximately 128 bits of classical security strength."
+        }
+      ],
+      "standard_status": "Specified in FIPS 186-5 (Digital Signature Standard).",
+      "references": [
+        {
+          "label": "NIST FIPS 186-5 - Digital Signature Standard (DSS)",
+          "url": "https://csrc.nist.gov/pubs/fips/186-5/final"
+        },
+        {
+          "label": "NIST SP 800-57 Part 1 Rev. 5",
+          "url": "https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final"
+        },
+        {
+          "label": "NIST IR 8547 - Transition to Post-Quantum Cryptography Standards",
+          "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"
+        },
+        {
+          "label": "Shor, P.W. (1997)",
+          "url": "https://doi.org/10.1137/S0097539795293172"
+        }
+      ]
+    },
+    {
+      "id": "ecdh",
+      "display_name": "ECDH",
+      "names": [
+        "ECDH",
+        "ECDHE",
+        "EllipticCurveDiffieHellman",
+        "ECDH-ES"
+      ],
+      "family": "asymmetric",
+      "roles": [
+        "key_establishment"
+      ],
+      "quantum_classification": "QUANTUM_VULNERABLE",
+      "quantum_rationale": "ECDH security rests on the elliptic curve discrete logarithm problem, which Shor's algorithm solves in polynomial time on a sufficiently large fault-tolerant quantum computer. Recorded ECDH handshakes are additionally exposed to harvest-now-decrypt-later attack, because a future adversary can derive the shared secret from captured public values.",
+      "curves": [
+        "P-256",
+        "P-384",
+        "P-521",
+        "secp256r1",
+        "secp384r1",
+        "secp521r1"
+      ],
+      "key_size_bands": [
+        {
+          "max_exclusive": 224,
+          "classical_strength": "inadequate"
+        },
+        {
+          "min": 224,
+          "max_exclusive": 256,
+          "classical_strength": "acceptable_legacy"
+        },
+        {
+          "min": 256,
+          "classical_strength": "acceptable"
+        }
+      ],
+      "standard_status": "Specified in NIST SP 800-56A Rev. 3 (key establishment using discrete logarithm cryptography).",
+      "references": [
+        {
+          "label": "NIST SP 800-56A Rev. 3 - Recommendation for Pair-Wise Key-Establishment Schemes",
+          "url": "https://csrc.nist.gov/pubs/sp/800/56/a/r3/final"
+        },
+        {
+          "label": "NIST IR 8547 - Transition to Post-Quantum Cryptography Standards",
+          "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"
+        },
+        {
+          "label": "Shor, P.W. (1997)",
+          "url": "https://doi.org/10.1137/S0097539795293172"
+        }
+      ]
+    },
+    {
+      "id": "dh",
+      "display_name": "Diffie-Hellman",
+      "names": [
+        "DH",
+        "DiffieHellman",
+        "Diffie-Hellman",
+        "DHE",
+        "FFDHE",
+        "modp"
+      ],
+      "family": "asymmetric",
+      "roles": [
+        "key_establishment"
+      ],
+      "quantum_classification": "QUANTUM_VULNERABLE",
+      "quantum_rationale": "Finite-field Diffie-Hellman security rests on the discrete logarithm problem in a multiplicative group, which Shor's algorithm solves in polynomial time on a sufficiently large fault-tolerant quantum computer. Recorded handshakes are exposed to harvest-now-decrypt-later attack.",
+      "key_size_bands": [
+        {
+          "max_exclusive": 2048,
+          "classical_strength": "inadequate",
+          "note": "Groups below 2048 bits are disallowed for new use by NIST SP 800-57."
+        },
+        {
+          "min": 2048,
+          "max_exclusive": 3072,
+          "classical_strength": "acceptable_legacy"
+        },
+        {
+          "min": 3072,
+          "classical_strength": "acceptable"
+        }
+      ],
+      "standard_status": "Specified in NIST SP 800-56A Rev. 3; named groups in RFC 7919.",
+      "references": [
+        {
+          "label": "NIST SP 800-56A Rev. 3",
+          "url": "https://csrc.nist.gov/pubs/sp/800/56/a/r3/final"
+        },
+        {
+          "label": "RFC 7919 - Negotiated Finite Field Diffie-Hellman Ephemeral Parameters for TLS",
+          "url": "https://www.rfc-editor.org/rfc/rfc7919"
+        },
+        {
+          "label": "NIST IR 8547",
+          "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"
+        }
+      ]
+    },
+    {
+      "id": "dsa",
+      "display_name": "DSA",
+      "names": [
+        "DSA",
+        "DSAPrivateKey"
+      ],
+      "family": "asymmetric",
+      "roles": [
+        "signature"
+      ],
+      "quantum_classification": "QUANTUM_VULNERABLE",
+      "quantum_rationale": "DSA security rests on the discrete logarithm problem in a finite field, which Shor's algorithm solves in polynomial time on a sufficiently large fault-tolerant quantum computer.",
+      "deprecated": true,
+      "deprecation_note": "FIPS 186-5 withdraws DSA for the generation of digital signatures; it is retained only for verification of legacy signatures.",
+      "key_size_bands": [
+        {
+          "max_exclusive": 2048,
+          "classical_strength": "inadequate"
+        },
+        {
+          "min": 2048,
+          "classical_strength": "acceptable_legacy",
+          "note": "Acceptable strength classically, but DSA signature generation is withdrawn by FIPS 186-5 regardless of key size."
+        }
+      ],
+      "standard_status": "Withdrawn for signature generation by NIST FIPS 186-5.",
+      "references": [
+        {
+          "label": "NIST FIPS 186-5 - Digital Signature Standard (DSS)",
+          "url": "https://csrc.nist.gov/pubs/fips/186-5/final"
+        },
+        {
+          "label": "NIST IR 8547",
+          "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"
+        }
+      ]
+    },
+    {
+      "id": "ed25519",
+      "display_name": "Ed25519",
+      "names": [
+        "Ed25519",
+        "EdDSA",
+        "Ed448",
+        "Ed25519PrivateKey",
+        "EdDSAPrivateKey"
+      ],
+      "family": "asymmetric",
+      "roles": [
+        "signature"
+      ],
+      "quantum_classification": "QUANTUM_VULNERABLE",
+      "quantum_rationale": "Ed25519 is an elliptic-curve signature scheme (EdDSA over Curve25519). Its security rests on the elliptic curve discrete logarithm problem, which Shor's algorithm solves in polynomial time on a sufficiently large fault-tolerant quantum computer. Being a modern, well-regarded curve improves classical security but confers no quantum resistance.",
+      "curves": [
+        "Curve25519",
+        "Curve448"
+      ],
+      "key_size_bands": [
+        {
+          "min": 255,
+          "classical_strength": "acceptable",
+          "note": "Ed25519 provides approximately 128 bits of classical security strength."
+        }
+      ],
+      "standard_status": "Specified in RFC 8032; approved in NIST FIPS 186-5 as EdDSA.",
+      "references": [
+        {
+          "label": "RFC 8032 - Edwards-Curve Digital Signature Algorithm (EdDSA)",
+          "url": "https://www.rfc-editor.org/rfc/rfc8032"
+        },
+        {
+          "label": "NIST FIPS 186-5",
+          "url": "https://csrc.nist.gov/pubs/fips/186-5/final"
+        },
+        {
+          "label": "NIST IR 8547",
+          "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"
+        }
+      ]
+    },
+    {
+      "id": "x25519",
+      "display_name": "X25519",
+      "names": [
+        "X25519",
+        "X448",
+        "Curve25519",
+        "X25519PrivateKey"
+      ],
+      "family": "asymmetric",
+      "roles": [
+        "key_establishment"
+      ],
+      "quantum_classification": "QUANTUM_VULNERABLE",
+      "quantum_rationale": "X25519 is elliptic-curve Diffie-Hellman over Curve25519. Its security rests on the elliptic curve discrete logarithm problem, which Shor's algorithm solves in polynomial time on a sufficiently large fault-tolerant quantum computer. Recorded key exchanges are exposed to harvest-now-decrypt-later attack.",
+      "curves": [
+        "Curve25519",
+        "Curve448"
+      ],
+      "key_size_bands": [
+        {
+          "min": 255,
+          "classical_strength": "acceptable",
+          "note": "X25519 provides approximately 128 bits of classical security strength."
+        }
+      ],
+      "standard_status": "Specified in RFC 7748; approved for key establishment in NIST SP 800-186 / SP 800-56A contexts.",
+      "references": [
+        {
+          "label": "RFC 7748 - Elliptic Curves for Security",
+          "url": "https://www.rfc-editor.org/rfc/rfc7748"
+        },
+        {
+          "label": "NIST SP 800-186 - Recommendations for Discrete Logarithm-based Cryptography",
+          "url": "https://csrc.nist.gov/pubs/sp/800/186/final"
+        },
+        {
+          "label": "NIST IR 8547",
+          "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"
+        }
+      ]
+    }
+  ]
+}

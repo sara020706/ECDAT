@@ -1,0 +1,38 @@
+{
+  "language": "python",
+  "note": "Hand-labelled by reading each call site. Algorithm tokens as the scanner should report them (structurally extracted primary algorithm, not the raw composite). Files expected to yield nothing list an empty array -- those are the control.",
+  "files": {
+    "vulnerable_auth.py": [
+      "RSA",
+      "ECDSA",
+      "ECDH",
+      "DH",
+      "DSA",
+      "Ed25519",
+      "X25519",
+      "MD5",
+      "SHA-1",
+      "3DES",
+      "AES",
+      "HMAC",
+      "PBKDF2"
+    ],
+    "resilient_and_pqc.py": [
+      "SHA-256",
+      "SHA-384",
+      "SHA-512",
+      "SHA3-256",
+      "SHA3-512",
+      "AES",
+      "ChaCha20",
+      "PBKDF2",
+      "RSA"
+    ],
+    "false_positive_docs.py": []
+  },
+  "notes_per_file": {
+    "vulnerable_auth.py": "The TLS context at the end yields a protocol-only finding with no algorithm, so it contributes no algorithm token. JWT RS256/ES256 contribute RSA and ECDSA.",
+    "resilient_and_pqc.py": "The pqc_* functions call a hypothetical `pqcrypto` binding that the Phase 1 rules do not cover, so ML-KEM/ML-DSA/SLH-DSA are NOT expected here -- see docs/SCANNER_RULES.md on PQC library coverage. The ambiguous cases (algorithm from a variable) contribute no algorithm token by design.",
+    "false_positive_docs.py": "Control file. Any finding here is a false positive."
+  }
+}

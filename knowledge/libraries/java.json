@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "dataset": "java_libraries",
+  "libraries": [
+    {
+      "id": "java-bouncycastle",
+      "display_name": "Bouncy Castle",
+      "ecosystem": "maven",
+      "package_names": ["bcprov-jdk18on", "bcprov-jdk15on", "bcpkix-jdk18on", "bctls-jdk18on", "org.bouncycastle:bcprov-jdk18on"],
+      "crypto_relevance": "provides_crypto",
+      "provides_algorithms": ["rsa", "ecdsa", "ecdh", "dh", "dsa", "ed25519", "x25519", "aes", "3des", "des", "chacha20", "hmac", "md5", "sha1", "sha256", "sha384", "sha512", "sha3", "ml-kem", "ml-dsa", "slh-dsa"],
+      "pqc_support": true,
+      "pqc_support_note": "Bouncy Castle provides post-quantum algorithm implementations including ML-KEM, ML-DSA and SLH-DSA. Availability depends on the specific release; verify against the pinned version.",
+      "references": [{"label": "Bouncy Castle", "url": "https://www.bouncycastle.org/"}]
+    },
+    {
+      "id": "java-jca",
+      "display_name": "Java Cryptography Architecture (JDK)",
+      "ecosystem": "maven",
+      "package_names": ["javax.crypto", "java.security", "JCA", "SunJCE"],
+      "crypto_relevance": "provides_crypto",
+      "provides_algorithms": ["rsa", "ecdsa", "ecdh", "dh", "dsa", "ed25519", "x25519", "aes", "3des", "des", "hmac", "md5", "sha1", "sha256", "sha384", "sha512", "sha3", "pbkdf2", "rc4"],
+      "pqc_support": null,
+      "pqc_support_note": "Post-quantum algorithm availability depends on the JDK version and configured providers; ECDAT does not assume it.",
+      "references": [{"label": "Java Cryptography Architecture Reference Guide", "url": "https://docs.oracle.com/en/java/javase/21/security/java-cryptography-architecture-jca-reference-guide.html"}],
+      "notes": "Platform-provided rather than a declared dependency. Included so JCA call-site evidence resolves to a library record."
+    },
+    {
+      "id": "java-jjwt",
+      "display_name": "JJWT",
+      "ecosystem": "maven",
+      "package_names": ["jjwt", "jjwt-api", "jjwt-impl", "io.jsonwebtoken:jjwt-api"],
+      "crypto_relevance": "uses_crypto",
+      "provides_algorithms": ["rsa", "ecdsa", "hmac"],
+      "pqc_support": false,
+      "references": [{"label": "JJWT", "url": "https://github.com/jwtk/jjwt"}]
+    }
+  ]
+}

@@ -1,0 +1,279 @@
+{
+  "schema_version": "1.0",
+  "dataset": "pqc_migration_mappings",
+  "mappings": [
+    {
+      "mapping_id": "rsa-signature-to-mldsa",
+      "from_algorithm": "rsa",
+      "applicable_roles": ["signature", "certificate"],
+      "strategy": "replace",
+      "priority": "near_term",
+      "target_algorithms": ["ml-dsa", "slh-dsa"],
+      "hybrid_possible": true,
+      "rationale": "RSA signatures are quantum-vulnerable via Shor's algorithm. NIST FIPS 204 standardises ML-DSA as a post-quantum signature scheme; FIPS 205 standardises SLH-DSA as a hash-based alternative whose security rests on different assumptions. ML-DSA is the general-purpose choice; SLH-DSA suits long-lived artefacts such as firmware signing where conservative assumptions and a very long verification horizon matter more than signature size.",
+      "compatibility_notes": "ML-DSA public keys and signatures are substantially larger than RSA-2048 equivalents, which affects certificate sizes, protocol message limits and constrained-device storage. Composite and hybrid certificate approaches are under active standardisation; verify peer and library support before deployment.",
+      "confidence": 0.95,
+      "references": [
+        {"label": "NIST FIPS 204 - Module-Lattice-Based Digital Signature Standard", "url": "https://csrc.nist.gov/pubs/fips/204/final"},
+        {"label": "NIST FIPS 205 - Stateless Hash-Based Digital Signature Standard", "url": "https://csrc.nist.gov/pubs/fips/205/final"},
+        {"label": "NIST IR 8547 - Transition to Post-Quantum Cryptography Standards", "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"}
+      ]
+    },
+    {
+      "mapping_id": "rsa-keytransport-to-mlkem",
+      "from_algorithm": "rsa",
+      "applicable_roles": ["key_establishment", "encryption"],
+      "strategy": "replace",
+      "priority": "immediate",
+      "target_algorithms": ["ml-kem"],
+      "hybrid_possible": true,
+      "rationale": "RSA key transport and encryption are quantum-vulnerable via Shor's algorithm, and recorded ciphertext is exposed to harvest-now-decrypt-later attack: an adversary can capture traffic today and decrypt it once a capable quantum computer exists. This makes key establishment the most time-sensitive category, since the exposure window has already begun. NIST FIPS 203 standardises ML-KEM for key encapsulation.",
+      "compatibility_notes": "ML-KEM is a KEM, not a drop-in replacement for RSA encryption of arbitrary data; the migration is architectural, typically to KEM-then-symmetric-encryption. Hybrid key establishment (classical plus ML-KEM) is widely deployed in TLS during transition and preserves classical security if either component holds.",
+      "confidence": 0.95,
+      "references": [
+        {"label": "NIST FIPS 203 - Module-Lattice-Based Key-Encapsulation Mechanism Standard", "url": "https://csrc.nist.gov/pubs/fips/203/final"},
+        {"label": "NIST SP 800-227 (ipd) - Recommendations for Key-Encapsulation Mechanisms", "url": "https://csrc.nist.gov/pubs/sp/800/227/ipd"},
+        {"label": "NIST IR 8547", "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"}
+      ]
+    },
+    {
+      "mapping_id": "ecdsa-to-mldsa",
+      "from_algorithm": "ecdsa",
+      "applicable_roles": ["signature", "certificate"],
+      "strategy": "replace",
+      "priority": "near_term",
+      "target_algorithms": ["ml-dsa", "slh-dsa"],
+      "hybrid_possible": true,
+      "rationale": "ECDSA is quantum-vulnerable: Shor's algorithm solves the elliptic curve discrete logarithm problem. NIST FIPS 204 (ML-DSA) is the standardised general-purpose post-quantum signature replacement, with SLH-DSA (FIPS 205) as a hash-based alternative resting on different security assumptions.",
+      "compatibility_notes": "The size increase from ECDSA to ML-DSA is more pronounced than from RSA, since ECDSA signatures are compact. Expect meaningful impact on constrained devices, embedded firmware verification and protocols with tight message budgets.",
+      "confidence": 0.95,
+      "references": [
+        {"label": "NIST FIPS 204", "url": "https://csrc.nist.gov/pubs/fips/204/final"},
+        {"label": "NIST FIPS 205", "url": "https://csrc.nist.gov/pubs/fips/205/final"},
+        {"label": "NIST IR 8547", "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"}
+      ]
+    },
+    {
+      "mapping_id": "ecdh-to-mlkem",
+      "from_algorithm": "ecdh",
+      "applicable_roles": ["key_establishment"],
+      "strategy": "hybrid",
+      "priority": "immediate",
+      "target_algorithms": ["ml-kem"],
+      "hybrid_possible": true,
+      "rationale": "ECDH is quantum-vulnerable via Shor's algorithm, and recorded handshakes are subject to harvest-now-decrypt-later attack, so the exposure window is already open. NIST FIPS 203 standardises ML-KEM for key encapsulation. Hybrid deployment is recommended as the transitional strategy because it retains classical security guarantees if the post-quantum component is later weakened, while immediately closing the harvest-now-decrypt-later gap.",
+      "compatibility_notes": "Hybrid X25519 plus ML-KEM key exchange is deployed in TLS 1.3 by major browsers and servers. Confirm support across your TLS terminators, load balancers and middleboxes before enabling; some middleboxes fail on larger ClientHello messages.",
+      "confidence": 0.95,
+      "references": [
+        {"label": "NIST FIPS 203", "url": "https://csrc.nist.gov/pubs/fips/203/final"},
+        {"label": "NIST SP 800-227 (ipd)", "url": "https://csrc.nist.gov/pubs/sp/800/227/ipd"},
+        {"label": "NIST IR 8547", "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"}
+      ]
+    },
+    {
+      "mapping_id": "dh-to-mlkem",
+      "from_algorithm": "dh",
+      "applicable_roles": ["key_establishment"],
+      "strategy": "replace",
+      "priority": "immediate",
+      "target_algorithms": ["ml-kem"],
+      "hybrid_possible": true,
+      "rationale": "Finite-field Diffie-Hellman is quantum-vulnerable via Shor's algorithm and recorded handshakes are exposed to harvest-now-decrypt-later attack. NIST FIPS 203 standardises ML-KEM for key encapsulation. Finite-field DH is additionally slower and more parameter-fragile than elliptic-curve alternatives, so migration typically has classical benefits as well.",
+      "compatibility_notes": "Migration is architectural: DH's interactive shared-secret model differs from a KEM's encapsulate/decapsulate model. Review protocol design rather than swapping a primitive in place.",
+      "confidence": 0.95,
+      "references": [
+        {"label": "NIST FIPS 203", "url": "https://csrc.nist.gov/pubs/fips/203/final"},
+        {"label": "NIST IR 8547", "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"}
+      ]
+    },
+    {
+      "mapping_id": "dsa-to-mldsa",
+      "from_algorithm": "dsa",
+      "applicable_roles": ["signature"],
+      "strategy": "replace",
+      "priority": "immediate",
+      "target_algorithms": ["ml-dsa", "slh-dsa"],
+      "hybrid_possible": false,
+      "rationale": "DSA is quantum-vulnerable via Shor's algorithm AND already withdrawn for signature generation by NIST FIPS 186-5. Replacement is therefore required on classical compliance grounds independently of the quantum timeline, which is why the priority is immediate rather than near-term.",
+      "compatibility_notes": "Because DSA signature generation is already withdrawn, an interim migration to ECDSA or RSA would itself require a second migration later. Moving directly to a post-quantum signature scheme avoids paying that cost twice.",
+      "confidence": 0.9,
+      "references": [
+        {"label": "NIST FIPS 186-5 - Digital Signature Standard", "url": "https://csrc.nist.gov/pubs/fips/186-5/final"},
+        {"label": "NIST FIPS 204", "url": "https://csrc.nist.gov/pubs/fips/204/final"}
+      ]
+    },
+    {
+      "mapping_id": "ed25519-to-mldsa",
+      "from_algorithm": "ed25519",
+      "applicable_roles": ["signature"],
+      "strategy": "replace",
+      "priority": "near_term",
+      "target_algorithms": ["ml-dsa", "slh-dsa"],
+      "hybrid_possible": true,
+      "rationale": "Ed25519 is an elliptic-curve signature scheme and is therefore quantum-vulnerable via Shor's algorithm, notwithstanding its strong classical security properties. NIST FIPS 204 (ML-DSA) is the standardised post-quantum replacement, with SLH-DSA as a hash-based alternative.",
+      "compatibility_notes": "Ed25519 signatures are 64 bytes; ML-DSA signatures are orders of magnitude larger. Any protocol with fixed-size signature fields or tight bandwidth constraints will need design changes, not a configuration change.",
+      "confidence": 0.9,
+      "references": [
+        {"label": "NIST FIPS 204", "url": "https://csrc.nist.gov/pubs/fips/204/final"},
+        {"label": "NIST IR 8547", "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"}
+      ]
+    },
+    {
+      "mapping_id": "x25519-to-mlkem",
+      "from_algorithm": "x25519",
+      "applicable_roles": ["key_establishment"],
+      "strategy": "hybrid",
+      "priority": "immediate",
+      "target_algorithms": ["ml-kem"],
+      "hybrid_possible": true,
+      "rationale": "X25519 is elliptic-curve Diffie-Hellman and is quantum-vulnerable via Shor's algorithm; recorded exchanges are exposed to harvest-now-decrypt-later attack. Hybrid X25519 plus ML-KEM is the transitional approach adopted in TLS 1.3 deployments, retaining classical security while closing the harvest-now gap.",
+      "compatibility_notes": "Hybrid X25519MLKEM768 is supported by current major browsers and TLS libraries. Verify middlebox tolerance of larger handshake messages.",
+      "confidence": 0.95,
+      "references": [
+        {"label": "NIST FIPS 203", "url": "https://csrc.nist.gov/pubs/fips/203/final"},
+        {"label": "NIST IR 8547", "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"}
+      ]
+    },
+    {
+      "mapping_id": "aes-parameter-upgrade",
+      "from_algorithm": "aes",
+      "applicable_roles": ["encryption"],
+      "strategy": "parameter_upgrade",
+      "priority": "planned",
+      "target_algorithms": ["aes"],
+      "hybrid_possible": false,
+      "rationale": "AES is not broken by any known quantum algorithm. Grover's algorithm provides at most a quadratic speedup for key search, so the appropriate response is a key-length increase to AES-256 rather than substitution with a post-quantum algorithm. Recommending a PQC replacement for a symmetric cipher would be a category error: no NIST post-quantum standard replaces AES, and none is needed.",
+      "compatibility_notes": "AES-256 is broadly supported in hardware and software; the change is typically a configuration or key-management update rather than an architectural one. Where AES-256 is already in use, no action is required on quantum grounds.",
+      "confidence": 0.95,
+      "references": [
+        {"label": "NIST FIPS 197 - Advanced Encryption Standard", "url": "https://csrc.nist.gov/pubs/fips/197/final"},
+        {"label": "NIST IR 8547 - Transition to Post-Quantum Cryptography Standards", "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"}
+      ]
+    },
+    {
+      "mapping_id": "3des-replace-with-aes",
+      "from_algorithm": "3des",
+      "applicable_roles": ["encryption"],
+      "strategy": "replace",
+      "priority": "immediate",
+      "target_algorithms": ["aes"],
+      "hybrid_possible": false,
+      "rationale": "Triple DES is disallowed for encryption by NIST SP 800-131A Rev. 2 after 2023, primarily because its 64-bit block size permits practical birthday-bound attacks. Replacement with AES-256 is required on classical grounds, independent of quantum considerations. No post-quantum symmetric replacement is needed or standardised.",
+      "compatibility_notes": "Legacy payment and industrial protocols may mandate Triple DES; in those cases the constraint is the protocol specification, and remediation requires a protocol-level change or a compensating control. Record such cases explicitly rather than closing them.",
+      "confidence": 0.95,
+      "references": [
+        {"label": "NIST SP 800-131A Rev. 2", "url": "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final"},
+        {"label": "NIST FIPS 197", "url": "https://csrc.nist.gov/pubs/fips/197/final"}
+      ]
+    },
+    {
+      "mapping_id": "des-replace-with-aes",
+      "from_algorithm": "des",
+      "applicable_roles": ["encryption"],
+      "strategy": "replace",
+      "priority": "immediate",
+      "target_algorithms": ["aes"],
+      "hybrid_possible": false,
+      "rationale": "DES was withdrawn by NIST in 2005 and its 56-bit key is exhaustible by classical brute force. Replacement with AES-256 is required immediately on classical grounds; quantum considerations are irrelevant to this conclusion.",
+      "compatibility_notes": "Any remaining DES usage indicates a legacy system requiring broader modernisation, not merely a cipher swap.",
+      "confidence": 0.98,
+      "references": [
+        {"label": "NIST SP 800-131A Rev. 2", "url": "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final"},
+        {"label": "NIST FIPS 197", "url": "https://csrc.nist.gov/pubs/fips/197/final"}
+      ]
+    },
+    {
+      "mapping_id": "md5-replace-with-sha256",
+      "from_algorithm": "md5",
+      "applicable_roles": ["hashing"],
+      "strategy": "replace",
+      "priority": "immediate",
+      "target_algorithms": ["sha256", "sha3"],
+      "hybrid_possible": false,
+      "rationale": "MD5 is collision-broken by practical classical attacks and is not approved by NIST where collision resistance is required. Replacement with SHA-256 or SHA-3 is required on classical grounds; the quantum threat is not the driver here.",
+      "compatibility_notes": "Before treating an MD5 finding as a defect, confirm the usage: MD5 as a non-security checksum, cache key or content fingerprint is not a cryptographic vulnerability. ECDAT records the usage context so this distinction can be made by a reviewer rather than assumed.",
+      "confidence": 0.95,
+      "references": [
+        {"label": "RFC 6151 - Updated Security Considerations for MD5 and HMAC-MD5", "url": "https://www.rfc-editor.org/rfc/rfc6151"},
+        {"label": "NIST FIPS 180-4", "url": "https://csrc.nist.gov/pubs/fips/180-4/upd1/final"}
+      ]
+    },
+    {
+      "mapping_id": "sha1-replace-with-sha256",
+      "from_algorithm": "sha1",
+      "applicable_roles": ["hashing"],
+      "strategy": "replace",
+      "priority": "immediate",
+      "target_algorithms": ["sha256", "sha3"],
+      "hybrid_possible": false,
+      "rationale": "SHA-1 is collision-broken (SHAttered) and disallowed by NIST for digital signature generation, with full retirement announced. Replacement with SHA-256 or SHA-3 is required on classical grounds independent of quantum considerations.",
+      "compatibility_notes": "SHA-1 in HMAC constructions is less immediately affected than SHA-1 in signatures, because HMAC does not rely solely on collision resistance. It should still be migrated. Legacy Git object hashing is a known non-signature usage requiring separate judgement.",
+      "confidence": 0.95,
+      "references": [
+        {"label": "NIST retires SHA-1 cryptographic algorithm (2022)", "url": "https://www.nist.gov/news-events/news/2022/12/nist-retires-sha-1-cryptographic-algorithm"},
+        {"label": "NIST SP 800-131A Rev. 2", "url": "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final"}
+      ]
+    },
+    {
+      "mapping_id": "sha256-no-action",
+      "from_algorithm": "sha256",
+      "applicable_roles": ["hashing"],
+      "strategy": "no_action",
+      "priority": "monitor",
+      "target_algorithms": [],
+      "hybrid_possible": false,
+      "rationale": "SHA-256 is approved in NIST FIPS 180-4 and is not broken by known classical or quantum attacks. Grover's algorithm reduces preimage resistance to approximately 128 bits, which is generally considered adequate. NIST IR 8547 does not require migration away from SHA-256. Where a very long protection horizon applies, SHA-384 or SHA-512 provides additional margin.",
+      "compatibility_notes": "No action required. Recommending a post-quantum substitute for SHA-256 would be unsupported: no NIST post-quantum standard replaces a hash function.",
+      "confidence": 0.9,
+      "references": [
+        {"label": "NIST FIPS 180-4", "url": "https://csrc.nist.gov/pubs/fips/180-4/upd1/final"},
+        {"label": "NIST IR 8547", "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"}
+      ]
+    },
+    {
+      "mapping_id": "mlkem-no-action",
+      "from_algorithm": "ml-kem",
+      "applicable_roles": ["key_establishment"],
+      "strategy": "no_action",
+      "priority": "none",
+      "target_algorithms": [],
+      "hybrid_possible": false,
+      "rationale": "ML-KEM is a NIST-standardised post-quantum key encapsulation mechanism (FIPS 203). No quantum-driven migration is required.",
+      "compatibility_notes": "Verify the parameter set matches the required security category, and confirm the implementation is a validated one.",
+      "confidence": 0.95,
+      "references": [
+        {"label": "NIST FIPS 203", "url": "https://csrc.nist.gov/pubs/fips/203/final"}
+      ]
+    },
+    {
+      "mapping_id": "mldsa-no-action",
+      "from_algorithm": "ml-dsa",
+      "applicable_roles": ["signature"],
+      "strategy": "no_action",
+      "priority": "none",
+      "target_algorithms": [],
+      "hybrid_possible": false,
+      "rationale": "ML-DSA is a NIST-standardised post-quantum digital signature algorithm (FIPS 204). No quantum-driven migration is required.",
+      "compatibility_notes": "Verify the parameter set matches the required security category.",
+      "confidence": 0.95,
+      "references": [
+        {"label": "NIST FIPS 204", "url": "https://csrc.nist.gov/pubs/fips/204/final"}
+      ]
+    },
+    {
+      "mapping_id": "slhdsa-no-action",
+      "from_algorithm": "slh-dsa",
+      "applicable_roles": ["signature"],
+      "strategy": "no_action",
+      "priority": "none",
+      "target_algorithms": [],
+      "hybrid_possible": false,
+      "rationale": "SLH-DSA is a NIST-standardised stateless hash-based post-quantum signature scheme (FIPS 205). No quantum-driven migration is required.",
+      "compatibility_notes": "Signature size and signing cost are significant; confirm they remain acceptable for the deployment.",
+      "confidence": 0.95,
+      "references": [
+        {"label": "NIST FIPS 205", "url": "https://csrc.nist.gov/pubs/fips/205/final"}
+      ]
+    }
+  ]
+}

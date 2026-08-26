@@ -1,0 +1,324 @@
+{
+  "schema_version": "1.0",
+  "risk_model_version": "1.0.0",
+  "description": "ECDAT Phase 1 quantum-migration risk model. Produces a 0-100 score as a weighted sum of six factors, each scored 0-100 from an observed value. Weights sum to 1.0 so the maximum achievable score is exactly 100 and a score is interpretable as a percentage of worst case. This model scores PRIORITY FOR PQC MIGRATION ATTENTION -- it is not a measure of exploitability, and it is not a CVSS score. See docs/RISK_MODEL.md for the full derivation, worked examples and limitations.",
+  "factors": [
+    {
+      "factor_id": "quantum_classification",
+      "label": "Quantum exposure",
+      "weight": 0.3,
+      "default_value": "UNKNOWN",
+      "triggers_review_when_defaulted": true,
+      "description": "The dominant factor, because ECDAT's purpose is PQC readiness. Derived from the knowledge base entry for the resolved algorithm, never from the scanner. UNKNOWN scores above QUANTUM_RESILIENT deliberately: unclassified cryptography needs a human to look at it, and scoring ignorance as safe would let unrecognised algorithms disappear from the report.",
+      "values": [
+        {
+          "value": "QUANTUM_VULNERABLE",
+          "score": 100.0,
+          "rationale": "A known quantum algorithm breaks this primitive outright given a sufficiently capable machine."
+        },
+        {
+          "value": "QUANTUM_IMPACT",
+          "score": 45.0,
+          "rationale": "Security margin is measurably reduced (typically a Grover square-root speedup) but the primitive is not broken."
+        },
+        {
+          "value": "UNKNOWN",
+          "score": 40.0,
+          "rationale": "The knowledge base cannot classify this observation. Requires human review; scored mid-range so it is neither dismissed nor treated as a confirmed break."
+        },
+        {
+          "value": "QUANTUM_RESILIENT",
+          "score": 10.0,
+          "rationale": "Retains adequate margin under known quantum attacks; no migration driven by quantum exposure."
+        },
+        {
+          "value": "PQC_NATIVE",
+          "score": 0.0,
+          "rationale": "Already a post-quantum scheme. No quantum-driven migration required."
+        }
+      ]
+    },
+    {
+      "factor_id": "data_lifetime",
+      "label": "Protected data lifetime",
+      "weight": 0.18,
+      "default_value": "unknown",
+      "triggers_review_when_defaulted": true,
+      "description": "Captures harvest-now-decrypt-later exposure: an adversary can record ciphertext today and decrypt it once a capable quantum computer exists. The longer data must stay confidential, the more urgent migration becomes. Sourced from AssetContext, which is caller-supplied; when absent the default is recorded in the explanation so the user knows the score rests on an assumption.",
+      "values": [
+        {
+          "value": "long",
+          "score": 100.0,
+          "rationale": "Data must remain confidential for a decade or more, so recorded ciphertext is meaningfully at risk."
+        },
+        {
+          "value": "unknown",
+          "score": 55.0,
+          "rationale": "Lifetime not established. Scored above 'medium' because unbounded retention is a common real-world default and assuming a short lifetime would understate risk."
+        },
+        {
+          "value": "medium",
+          "score": 50.0,
+          "rationale": "Confidentiality required for a few years."
+        },
+        {
+          "value": "short",
+          "score": 15.0,
+          "rationale": "Data is ephemeral, so harvest-now-decrypt-later exposure is limited."
+        }
+      ]
+    },
+    {
+      "factor_id": "business_criticality",
+      "label": "Business criticality",
+      "weight": 0.13,
+      "default_value": "unknown",
+      "triggers_review_when_defaulted": true,
+      "description": "Operational importance of the asset containing the finding. Two identical RSA findings do not carry identical organisational consequence. Caller-supplied via AssetContext.",
+      "values": [
+        {
+          "value": "critical",
+          "score": 100.0,
+          "rationale": "Loss or compromise would halt operations or cause severe regulatory or safety consequences."
+        },
+        {
+          "value": "high",
+          "score": 75.0,
+          "rationale": "Significant operational or financial impact."
+        },
+        {
+          "value": "unknown",
+          "score": 50.0,
+          "rationale": "Criticality not established. Scored at the midpoint rather than low, so unclassified assets are not implicitly deprioritised."
+        },
+        {
+          "value": "medium",
+          "score": 40.0,
+          "rationale": "Moderate impact; contained to one service or function."
+        },
+        {
+          "value": "low",
+          "score": 15.0,
+          "rationale": "Minimal operational consequence, e.g. internal tooling or test scaffolding."
+        }
+      ]
+    },
+    {
+      "factor_id": "exposure",
+      "label": "Network exposure",
+      "weight": 0.13,
+      "default_value": "unknown",
+      "triggers_review_when_defaulted": true,
+      "description": "Reachability of the asset. Public exposure raises both the chance of traffic being recorded for later decryption and the population of potential adversaries.",
+      "values": [
+        {
+          "value": "public",
+          "score": 100.0,
+          "rationale": "Internet-reachable; traffic can be recorded at scale by any observer."
+        },
+        {
+          "value": "partner",
+          "score": 60.0,
+          "rationale": "Reachable by external partners over controlled channels."
+        },
+        {
+          "value": "unknown",
+          "score": 55.0,
+          "rationale": "Exposure not established. Scored just above 'partner' because assuming internal-only placement would understate risk for an unmapped asset."
+        },
+        {
+          "value": "internal",
+          "score": 30.0,
+          "rationale": "Internal network only. Not zero: internal traffic can still be captured by an adversary with a foothold."
+        }
+      ]
+    },
+    {
+      "factor_id": "crypto_role",
+      "label": "Cryptographic role",
+      "weight": 0.09,
+      "default_value": "unknown",
+      "triggers_review_when_defaulted": false,
+      "description": "How the primitive is used. Key establishment ranks highest because a recorded key exchange can be broken retroactively, exposing all traffic it protected. Signatures rank lower for harvest-now-decrypt-later purposes because forging a signature requires breaking the key before or during the period it is trusted, rather than afterwards -- but signature compromise still enables impersonation and is a first-class migration concern.",
+      "values": [
+        {
+          "value": "key_establishment",
+          "score": 100.0,
+          "rationale": "A recorded exchange can be broken later, retroactively exposing all session data it protected."
+        },
+        {
+          "value": "encryption",
+          "score": 85.0,
+          "rationale": "Directly protects data at rest or in transit; recorded ciphertext is exposed to future decryption."
+        },
+        {
+          "value": "signature",
+          "score": 70.0,
+          "rationale": "Compromise enables forgery and impersonation, including of long-lived artefacts such as firmware images and certificates."
+        },
+        {
+          "value": "certificate",
+          "score": 70.0,
+          "rationale": "Certificate-bearing keys underpin trust decisions across many systems."
+        },
+        {
+          "value": "kdf",
+          "score": 50.0,
+          "rationale": "Derives keying material; exposure depends largely on the inputs and the primitives it feeds."
+        },
+        {
+          "value": "mac",
+          "score": 45.0,
+          "rationale": "Integrity and authenticity of messages; symmetric constructions are comparatively resilient."
+        },
+        {
+          "value": "unknown",
+          "score": 45.0,
+          "rationale": "Role not determined by the scanner or inferable from the knowledge base."
+        },
+        {
+          "value": "hashing",
+          "score": 40.0,
+          "rationale": "Hash functions face reduced quantum impact relative to asymmetric primitives."
+        },
+        {
+          "value": "random",
+          "score": 35.0,
+          "rationale": "Randomness generation is largely orthogonal to quantum cryptanalysis, though entropy quality remains a classical concern."
+        }
+      ]
+    },
+    {
+      "factor_id": "migration_complexity",
+      "label": "Migration complexity",
+      "weight": 0.04,
+      "default_value": "unknown",
+      "triggers_review_when_defaulted": false,
+      "description": "How difficult replacement is expected to be. Weighted lowest and deliberately positive: hard-to-migrate cryptography needs to be STARTED sooner, so complexity raises priority rather than lowering it. This is a planning signal, not a severity signal, which is why it contributes at most 5 points.",
+      "values": [
+        {
+          "value": "high",
+          "score": 100.0,
+          "rationale": "Deeply embedded, or constrained by hardware, protocol or third-party interoperability. Long lead time means work must begin early."
+        },
+        {
+          "value": "medium",
+          "score": 60.0,
+          "rationale": "Contained within application code but touching multiple components."
+        },
+        {
+          "value": "unknown",
+          "score": 50.0,
+          "rationale": "Complexity not established."
+        },
+        {
+          "value": "low",
+          "score": 25.0,
+          "rationale": "Localised, library-level change behind a clean abstraction."
+        }
+      ]
+    },
+    {
+      "factor_id": "key_strength",
+      "label": "Key or parameter strength",
+      "weight": 0.13,
+      "default_value": "unknown",
+      "triggers_review_when_defaulted": false,
+      "description": "Classical strength band of the observed key size, resolved from the knowledge base entry's key_size_bands. This is what distinguishes AES-128 from AES-256 and RSA-1024 from RSA-3072; the quantum_classification factor is deliberately key-size-blind because classification is a property of the algorithm, not of one key length. 'unknown' scores mid-range: an undetermined key size must not be scored as if it were adequate.",
+      "values": [
+        {
+          "value": "broken",
+          "score": 100.0,
+          "rationale": "The parameter size is broken against classical adversaries; replacement is required irrespective of quantum considerations."
+        },
+        {
+          "value": "inadequate",
+          "score": 85.0,
+          "rationale": "Below the minimum length NIST permits for new use."
+        },
+        {
+          "value": "unknown",
+          "score": 55.0,
+          "rationale": "Key size could not be determined from the evidence. Scored mid-range rather than low, because assuming adequacy would understate risk. ECDAT does not invent a key size (invariant 9)."
+        },
+        {
+          "value": "acceptable_legacy",
+          "score": 45.0,
+          "rationale": "Meets legacy minimums but below the current recommended strength."
+        },
+        {
+          "value": "acceptable",
+          "score": 15.0,
+          "rationale": "Meets or exceeds current recommended classical strength. Not zero, because classical adequacy does not imply quantum adequacy."
+        }
+      ]
+    }
+  ],
+  "thresholds": [
+    {
+      "level": "CRITICAL",
+      "min_score": 80.0
+    },
+    {
+      "level": "HIGH",
+      "min_score": 60.0
+    },
+    {
+      "level": "MEDIUM",
+      "min_score": 35.0
+    },
+    {
+      "level": "LOW",
+      "min_score": 0.0
+    }
+  ],
+  "assumptions": [
+    "The score expresses PRIORITY FOR PQC MIGRATION ATTENTION, not exploitability and not CVSS severity.",
+    "Quantum exposure carries the largest weight (0.35) because ECDAT's stated purpose is post-quantum readiness rather than general application security.",
+    "Weights sum to 1.0, so the maximum achievable score is exactly 100 and scores are comparable across findings assessed under the same risk model version.",
+    "Missing contextual inputs resolve to documented mid-to-upper-range defaults rather than to zero, so that absent information never manufactures a reassuringly low score.",
+    "Grover-based reasoning uses the conventional square-root model for symmetric key search. Real quantum adversaries face substantial overheads and poor parallelisation, so this model is conservative by design.",
+    "No factor encodes a prediction about when a cryptographically relevant quantum computer might exist. Such timelines are not established fact and are excluded from this model.",
+    "A quantum exposure gate multiplies the weighted sum, keyed on quantum classification. This encodes the model's meaning: contextual factors amplify existing quantum exposure rather than creating it. A PQC_NATIVE finding scores 0 regardless of asset context.",
+    "Key or parameter strength is a separate factor from quantum classification, because classification is a property of an algorithm while adequacy is a property of a specific key length."
+  ],
+  "limitations": [
+    "Scores are relative prioritisation aids, not absolute probabilities of compromise.",
+    "Asset context (data lifetime, business criticality, exposure) is caller-supplied and unverified; ECDAT cannot confirm these values by scanning.",
+    "Migration complexity in Phase 1 is derived from knowledge base mapping metadata, not from measured analysis of the target codebase.",
+    "A single finding is scored in isolation. Aggregate architectural risk -- for example one weak component undermining an otherwise strong system -- is not modelled in Phase 1.",
+    "The model does not account for compensating controls such as network segmentation, an HSM protecting a key, or defence in depth.",
+    "Weights were chosen by reasoned judgement to reflect ECDAT's PQC-readiness purpose. They are not empirically calibrated against incident data, and the risk_model_version exists so they can be revised and existing evidence re-scored.",
+    "The quantum exposure gate multipliers, like the factor weights, are reasoned judgement rather than empirically calibrated values."
+  ],
+  "quantum_exposure_gate": {
+    "description": "Multiplier applied to the weighted sum, keyed on quantum classification. Contextual factors (data lifetime, business criticality, exposure) amplify existing quantum exposure; they cannot manufacture migration urgency where no quantum exposure exists. Without this gate an ML-KEM finding in a critical public system scores 61/HIGH purely from context, which misstates the model's meaning.",
+    "multipliers": [
+      {
+        "quantum_classification": "QUANTUM_VULNERABLE",
+        "multiplier": 1.0,
+        "rationale": "Full contextual amplification: exposure is real and context determines urgency."
+      },
+      {
+        "quantum_classification": "QUANTUM_IMPACT",
+        "multiplier": 0.75,
+        "rationale": "Security margin is reduced but the primitive is not broken, so contextual amplification is damped."
+      },
+      {
+        "quantum_classification": "UNKNOWN",
+        "multiplier": 0.75,
+        "rationale": "Unclassified cryptography retains meaningful contextual weight so it surfaces for review rather than being filtered out."
+      },
+      {
+        "quantum_classification": "QUANTUM_RESILIENT",
+        "multiplier": 0.35,
+        "rationale": "Adequate margin under known quantum attacks; contextual factors are retained only so a reviewer can see the asset, not to imply migration urgency."
+      },
+      {
+        "quantum_classification": "PQC_NATIVE",
+        "multiplier": 0.0,
+        "rationale": "Already post-quantum. No PQC migration is required, so the migration-priority score is zero irrespective of asset context."
+      }
+    ]
+  }
+}

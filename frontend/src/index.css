@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-surface-base text-slate-200 antialiased;
+    font-feature-settings: 'tnum' 1; /* tabular figures keep score columns aligned */
+  }
+}
+
+@layer components {
+  /* A simulated-data banner is a product requirement, not decoration: Phase 1
+     firmware, network and hardware evidence must never read as real findings. */
+  .simulated-banner {
+    @apply flex items-center gap-2 rounded border border-amber-600/50 bg-amber-950/40
+           px-3 py-2 text-xs font-medium uppercase tracking-wide text-amber-300;
+  }
+
+  .panel {
+    @apply rounded-lg border border-surface-border bg-surface-raised;
+  }
+}

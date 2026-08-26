@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "dataset": "tls",
+  "protocols": [
+    {
+      "id": "tls",
+      "display_name": "TLS",
+      "names": ["TLS", "SSL", "TLSv1", "TLSv1.1", "TLSv1.2", "TLSv1.3", "SSLContext", "ssl", "HTTPS", "PROTOCOL_TLS"],
+      "versions": [
+        {"version": "SSLv2", "deprecated": true, "note": "Prohibited by RFC 6176."},
+        {"version": "SSLv3", "deprecated": true, "note": "Prohibited by RFC 7568 (POODLE)."},
+        {"version": "TLS 1.0", "deprecated": true, "note": "Deprecated by RFC 8996."},
+        {"version": "TLS 1.1", "deprecated": true, "note": "Deprecated by RFC 8996."},
+        {"version": "TLS 1.2", "deprecated": false, "note": "Supported. Cipher suite selection determines quantum exposure."},
+        {"version": "TLS 1.3", "deprecated": false, "note": "Current version (RFC 8446). Key exchange is ephemeral; hybrid post-quantum key exchange is deployable."}
+      ],
+      "implied_algorithms": [],
+      "default_usage": "key_establishment",
+      "references": [
+        {"label": "RFC 8446 - The Transport Layer Security (TLS) Protocol Version 1.3", "url": "https://www.rfc-editor.org/rfc/rfc8446"},
+        {"label": "RFC 8996 - Deprecating TLS 1.0 and TLS 1.1", "url": "https://www.rfc-editor.org/rfc/rfc8996"}
+      ],
+      "notes": "ECDAT deliberately declares no implied_algorithms for TLS: the actual key exchange and cipher depend on negotiated suites and configuration, which static analysis of a TLS call site does not reveal. Inferring specific algorithms from a bare TLS mention would fabricate evidence."
+    }
+  ]
+}

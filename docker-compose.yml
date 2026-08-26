@@ -1,0 +1,69 @@
+# ECDAT — Phase 1 local deployment
+#
+# Single-machine by design (brief section 33). No Redis, no Celery, no Kubernetes:
+# scanning runs behind ScanService with FastAPI background tasks, so a job queue
+# can be introduced later by swapping one adapter rather than restructuring.
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ecdat-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ecdat}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ecdat_dev_only}
+      POSTGRES_DB: ${POSTGRES_DB:-ecdat}
+    volumes:
+      - ecdat_pgdata:/var/lib/postgresql/data
+    ports:
+      # Exposed for local inspection. Bound to loopback so the database is not
+      # reachable from outside the host.
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ecdat} -d ${POSTGRES_DB:-ecdat}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+    container_name: ecdat-backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-ecdat}:${POSTGRES_PASSWORD:-ecdat_dev_only}@db:5432/${POSTGRES_DB:-ecdat}
+      ECDAT_ENV: ${ECDAT_ENV:-development}
+      ECDAT_LOG_LEVEL: ${ECDAT_LOG_LEVEL:-INFO}
+      ECDAT_KNOWLEDGE_PATH: /knowledge
+      CORS_ORIGINS: http://localhost:5173,http://localhost:3000,http://localhost:8080
+    volumes:
+      # Knowledge base mounted read-only. Two reasons: the datasets are reference
+      # data the service must never modify, and mounting rather than baking them
+      # in lets an operator publish a new knowledge base version and re-evaluate
+      # existing evidence without rebuilding the image.
+      - ./knowledge:/knowledge:ro
+      # Example corpora, also read-only: scan targets are untrusted input.
+      - ./examples:/examples:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    # Apply migrations before serving, so a fresh volume yields a working stack
+    # in one command.
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: ecdat-frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  ecdat_pgdata:

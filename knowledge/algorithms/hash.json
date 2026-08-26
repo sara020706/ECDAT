@@ -1,0 +1,218 @@
+{
+  "schema_version": "1.0",
+  "dataset": "hash",
+  "algorithms": [
+    {
+      "id": "md5",
+      "display_name": "MD5",
+      "names": [
+        "MD5",
+        "md5",
+        "MD5Digest",
+        "hashlib.md5"
+      ],
+      "family": "hash",
+      "roles": [
+        "hashing"
+      ],
+      "quantum_classification": "QUANTUM_IMPACT",
+      "quantum_rationale": "MD5 is broken by classical collision attacks that are practical on commodity hardware; chosen-prefix collisions have been demonstrated. Quantum considerations do not change the conclusion. NIST disallows MD5 for digital signature generation and for any application requiring collision resistance.",
+      "deprecated": true,
+      "deprecation_note": "Collision-broken since 2004; practical chosen-prefix collisions demonstrated. Must not be used where collision resistance is required. Use in non-security contexts such as cache keys or checksums is not a cryptographic finding.",
+      "standard_status": "Not approved by NIST for cryptographic use requiring collision resistance.",
+      "references": [
+        {
+          "label": "NIST SP 800-131A Rev. 2 - Transitioning the Use of Cryptographic Algorithms and Key Lengths",
+          "url": "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final"
+        },
+        {
+          "label": "RFC 6151 - Updated Security Considerations for the MD5 Message-Digest and the HMAC-MD5 Algorithms",
+          "url": "https://www.rfc-editor.org/rfc/rfc6151"
+        },
+        {
+          "label": "Stevens et al. (2009) Chosen-prefix collisions for MD5",
+          "url": "https://doi.org/10.1007/978-3-642-01001-9_4"
+        }
+      ]
+    },
+    {
+      "id": "sha1",
+      "display_name": "SHA-1",
+      "names": [
+        "SHA-1",
+        "SHA1",
+        "sha1",
+        "hashlib.sha1"
+      ],
+      "family": "hash",
+      "roles": [
+        "hashing"
+      ],
+      "quantum_classification": "QUANTUM_IMPACT",
+      "quantum_rationale": "SHA-1 is broken by classical collision attacks; the SHAttered work demonstrated a practical collision and chosen-prefix collisions followed. NIST SP 800-131A Rev. 2 disallows SHA-1 for digital signature generation, and NIST has announced its full retirement. Quantum considerations do not alter the conclusion.",
+      "deprecated": true,
+      "deprecation_note": "Collision-broken (SHAttered, 2017). Disallowed by NIST for digital signature generation; NIST has stated SHA-1 will be retired by 2030.",
+      "standard_status": "Disallowed for signature generation by NIST SP 800-131A Rev. 2; retirement announced by NIST (2022).",
+      "references": [
+        {
+          "label": "NIST SP 800-131A Rev. 2",
+          "url": "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final"
+        },
+        {
+          "label": "NIST retires SHA-1 cryptographic algorithm (2022)",
+          "url": "https://www.nist.gov/news-events/news/2022/12/nist-retires-sha-1-cryptographic-algorithm"
+        },
+        {
+          "label": "Stevens et al. (2017) The first collision for full SHA-1",
+          "url": "https://shattered.io/"
+        }
+      ]
+    },
+    {
+      "id": "sha256",
+      "display_name": "SHA-256",
+      "names": [
+        "SHA-256",
+        "SHA256",
+        "sha256",
+        "hashlib.sha256",
+        "SHA-224",
+        "SHA224"
+      ],
+      "family": "hash",
+      "roles": [
+        "hashing"
+      ],
+      "quantum_classification": "QUANTUM_IMPACT",
+      "quantum_rationale": "SHA-256 is not broken by any known classical or quantum attack. Grover's algorithm gives at most a quadratic speedup for preimage search, reducing preimage resistance from approximately 256 to approximately 128 bits, and generic quantum collision-finding offers limited advantage over classical birthday attacks in realistic memory models. This is a measurable reduction in margin, not a break; NIST SP 800-131A and NIST IR 8547 treat SHA-256 as suitable for continued use.",
+      "standard_status": "Approved in NIST FIPS 180-4 (Secure Hash Standard).",
+      "references": [
+        {
+          "label": "NIST FIPS 180-4 - Secure Hash Standard (SHS)",
+          "url": "https://csrc.nist.gov/pubs/fips/180-4/upd1/final"
+        },
+        {
+          "label": "NIST IR 8547 - Transition to Post-Quantum Cryptography Standards",
+          "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"
+        },
+        {
+          "label": "Grover, L.K. (1996)",
+          "url": "https://doi.org/10.1145/237814.237866"
+        }
+      ]
+    },
+    {
+      "id": "sha384",
+      "display_name": "SHA-384",
+      "names": [
+        "SHA-384",
+        "SHA384",
+        "sha384",
+        "hashlib.sha384"
+      ],
+      "family": "hash",
+      "roles": [
+        "hashing"
+      ],
+      "quantum_classification": "QUANTUM_RESILIENT",
+      "quantum_rationale": "SHA-384 provides approximately 192 bits of preimage resistance against a Grover-equipped adversary under the square-root model, which exceeds commonly cited adequacy thresholds. No known quantum algorithm breaks it. NIST FIPS 180-4 approves it and NIST IR 8547 does not require its replacement.",
+      "standard_status": "Approved in NIST FIPS 180-4.",
+      "references": [
+        {
+          "label": "NIST FIPS 180-4 - Secure Hash Standard (SHS)",
+          "url": "https://csrc.nist.gov/pubs/fips/180-4/upd1/final"
+        },
+        {
+          "label": "NIST IR 8547",
+          "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"
+        }
+      ]
+    },
+    {
+      "id": "sha512",
+      "display_name": "SHA-512",
+      "names": [
+        "SHA-512",
+        "SHA512",
+        "sha512",
+        "hashlib.sha512",
+        "SHA-512/256"
+      ],
+      "family": "hash",
+      "roles": [
+        "hashing"
+      ],
+      "quantum_classification": "QUANTUM_RESILIENT",
+      "quantum_rationale": "SHA-512 provides approximately 256 bits of preimage resistance against a Grover-equipped adversary under the square-root model, well beyond commonly cited adequacy thresholds. No known quantum algorithm breaks it. NIST FIPS 180-4 approves it and NIST IR 8547 does not require its replacement.",
+      "standard_status": "Approved in NIST FIPS 180-4.",
+      "references": [
+        {
+          "label": "NIST FIPS 180-4 - Secure Hash Standard (SHS)",
+          "url": "https://csrc.nist.gov/pubs/fips/180-4/upd1/final"
+        },
+        {
+          "label": "NIST IR 8547",
+          "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"
+        }
+      ]
+    },
+    {
+      "id": "sha3",
+      "display_name": "SHA-3",
+      "names": [
+        "SHA-3",
+        "SHA3",
+        "sha3_256",
+        "sha3_512",
+        "SHA3-256",
+        "SHA3-512",
+        "Keccak",
+        "SHAKE128",
+        "SHAKE256"
+      ],
+      "family": "hash",
+      "roles": [
+        "hashing"
+      ],
+      "quantum_classification": "QUANTUM_RESILIENT",
+      "quantum_rationale": "SHA-3 (Keccak) is not broken by any known classical or quantum attack. At 256-bit output and above, preimage resistance against a Grover-equipped adversary remains at approximately half the output length under the square-root model, which is considered adequate. Its sponge construction is structurally distinct from the SHA-2 family, providing algorithmic diversity. Note that ECDAT classifies SHA-3 at 256-bit output and above; a shorter output would warrant separate assessment.",
+      "standard_status": "Approved in NIST FIPS 202 (SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions).",
+      "references": [
+        {
+          "label": "NIST FIPS 202 - SHA-3 Standard",
+          "url": "https://csrc.nist.gov/pubs/fips/202/final"
+        },
+        {
+          "label": "NIST IR 8547",
+          "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"
+        }
+      ]
+    },
+    {
+      "id": "pbkdf2",
+      "display_name": "PBKDF2",
+      "names": [
+        "PBKDF2",
+        "PBKDF2HMAC",
+        "pbkdf2_hmac"
+      ],
+      "family": "kdf",
+      "roles": [
+        "kdf"
+      ],
+      "quantum_classification": "QUANTUM_IMPACT",
+      "quantum_rationale": "PBKDF2 is a password-based key derivation function whose security depends on the underlying PRF, the iteration count and the password entropy rather than on problems Shor's algorithm addresses. Grover's algorithm gives at most a quadratic speedup to guessing attacks. It is not broken by known quantum algorithms, but low iteration counts and low-entropy passwords remain the dominant classical weakness.",
+      "standard_status": "Specified in NIST SP 800-132 and RFC 8018.",
+      "references": [
+        {
+          "label": "NIST SP 800-132 - Recommendation for Password-Based Key Derivation",
+          "url": "https://csrc.nist.gov/pubs/sp/800/132/final"
+        },
+        {
+          "label": "RFC 8018 - PKCS #5: Password-Based Cryptography Specification Version 2.1",
+          "url": "https://www.rfc-editor.org/rfc/rfc8018"
+        }
+      ]
+    }
+  ]
+}

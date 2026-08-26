@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "dataset": "ssh",
+  "protocols": [
+    {
+      "id": "ssh",
+      "display_name": "SSH",
+      "names": ["SSH", "SSHv2", "paramiko", "ssh2", "OpenSSH", "SSHClient"],
+      "versions": [
+        {"version": "SSH-1", "deprecated": true, "note": "Structurally insecure; removed from OpenSSH."},
+        {"version": "SSH-2", "deprecated": false, "note": "Current. Host key and KEX algorithm selection determine quantum exposure."}
+      ],
+      "implied_algorithms": [],
+      "default_usage": "key_establishment",
+      "references": [
+        {"label": "RFC 4253 - The Secure Shell (SSH) Transport Layer Protocol", "url": "https://www.rfc-editor.org/rfc/rfc4253"}
+      ],
+      "notes": "No implied algorithms are declared: SSH host key types and key exchange methods are configuration-dependent and are not determinable from a client call site."
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.0",
+  "dataset": "python_libraries",
+  "libraries": [
+    {
+      "id": "py-cryptography",
+      "display_name": "cryptography",
+      "ecosystem": "pypi",
+      "package_names": ["cryptography"],
+      "crypto_relevance": "provides_crypto",
+      "provides_algorithms": ["rsa", "ecdsa", "ecdh", "dh", "dsa", "ed25519", "x25519", "aes", "3des", "chacha20", "hmac", "md5", "sha1", "sha256", "sha384", "sha512", "sha3", "pbkdf2"],
+      "pqc_support": null,
+      "pqc_support_note": "ECDAT has not established post-quantum algorithm availability for this library; support varies by version and backend. Verify against the installed version rather than relying on this record.",
+      "references": [{"label": "pyca/cryptography documentation", "url": "https://cryptography.io/"}]
+    },
+    {
+      "id": "py-pycryptodome",
+      "display_name": "PyCryptodome",
+      "ecosystem": "pypi",
+      "package_names": ["pycryptodome", "pycryptodomex", "pycrypto"],
+      "crypto_relevance": "provides_crypto",
+      "provides_algorithms": ["rsa", "ecdsa", "dsa", "aes", "3des", "des", "chacha20", "hmac", "md5", "sha1", "sha256", "sha512", "sha3", "rc4"],
+      "pqc_support": false,
+      "pqc_support_note": "No NIST post-quantum algorithms are provided.",
+      "references": [{"label": "PyCryptodome documentation", "url": "https://pycryptodome.readthedocs.io/"}],
+      "notes": "The 'pycrypto' package name is unmaintained and has known vulnerabilities; PyCryptodome is its maintained successor. Presence of 'pycrypto' is a dependency-hygiene finding, recorded separately from any cryptographic assessment."
+    },
+    {
+      "id": "py-pyjwt",
+      "display_name": "PyJWT",
+      "ecosystem": "pypi",
+      "package_names": ["pyjwt"],
+      "crypto_relevance": "uses_crypto",
+      "provides_algorithms": ["rsa", "ecdsa", "hmac"],
+      "pqc_support": false,
+      "references": [{"label": "PyJWT documentation", "url": "https://pyjwt.readthedocs.io/"}],
+      "notes": "The cryptography actually used depends on the alg argument at each call site, not on the dependency itself."
+    },
+    {
+      "id": "py-hashlib",
+      "display_name": "hashlib (stdlib)",
+      "ecosystem": "pypi",
+      "package_names": ["hashlib"],
+      "crypto_relevance": "provides_crypto",
+      "provides_algorithms": ["md5", "sha1", "sha256", "sha384", "sha512", "sha3", "pbkdf2"],
+      "pqc_support": false,
+      "references": [{"label": "Python hashlib documentation", "url": "https://docs.python.org/3/library/hashlib.html"}],
+      "notes": "Standard library module, not a declared dependency. Included so source-code evidence naming hashlib resolves to a library record."
+    },
+    {
+      "id": "py-paramiko",
+      "display_name": "Paramiko",
+      "ecosystem": "pypi",
+      "package_names": ["paramiko"],
+      "crypto_relevance": "uses_crypto",
+      "provides_algorithms": ["rsa", "ecdsa", "ed25519", "aes", "dh"],
+      "pqc_support": false,
+      "references": [{"label": "Paramiko documentation", "url": "https://www.paramiko.org/"}]
+    },
+    {
+      "id": "py-requests",
+      "display_name": "requests",
+      "ecosystem": "pypi",
+      "package_names": ["requests"],
+      "crypto_relevance": "crypto_adjacent",
+      "provides_algorithms": [],
+      "pqc_support": null,
+      "pqc_support_note": "Not applicable: TLS is delegated to the underlying OpenSSL build, so post-quantum capability is a property of that stack rather than of this package.",
+      "references": [{"label": "requests documentation", "url": "https://requests.readthedocs.io/"}],
+      "notes": "Uses TLS via urllib3/OpenSSL but implements no cryptography itself. Classified crypto_adjacent so it appears in inventory context without being reported as a cryptographic implementation."
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "dataset": "hsm",
+  "hardware": [
+    {
+      "id": "generic-hsm",
+      "display_name": "Generic Hardware Security Module",
+      "category": "hsm",
+      "names": ["HSM", "hardware security module", "PKCS11", "PKCS#11", "CloudHSM", "Luna", "nShield"],
+      "supported_algorithms": ["rsa", "ecdsa", "ecdh", "dh", "dsa", "aes", "3des", "sha1", "sha256", "sha384", "sha512", "hmac"],
+      "firmware_updatable": true,
+      "pqc_capable": null,
+      "pqc_capability_note": "Post-quantum support varies by vendor, model and firmware version. Several vendors have announced or shipped post-quantum firmware, but ECDAT does not assert capability for any unidentified device. A specific model and firmware version must be verified with the vendor.",
+      "references": [
+        {"label": "OASIS PKCS #11 Cryptographic Token Interface Base Specification", "url": "https://docs.oasis-open.org/pkcs11/pkcs11-base/v3.0/pkcs11-base-v3.0.html"},
+        {"label": "NIST IR 8547 - Transition to Post-Quantum Cryptography Standards", "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"}
+      ],
+      "notes": "Phase 1 performs no HSM communication and never attempts key extraction. Evidence is mock only. HSM-resident keys are typically high-criticality and non-exportable by design, so migration planning must account for key ceremony and re-issuance rather than key copying."
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "dataset": "javascript_libraries",
+  "libraries": [
+    {
+      "id": "js-node-crypto",
+      "display_name": "node:crypto",
+      "ecosystem": "npm",
+      "package_names": ["crypto", "node:crypto"],
+      "crypto_relevance": "provides_crypto",
+      "provides_algorithms": ["rsa", "ecdsa", "ecdh", "dh", "dsa", "ed25519", "x25519", "aes", "3des", "des", "chacha20", "hmac", "md5", "sha1", "sha256", "sha384", "sha512", "sha3", "pbkdf2", "rc4"],
+      "pqc_support": null,
+      "pqc_support_note": "Post-quantum availability depends on the linked OpenSSL version; ECDAT does not assume it.",
+      "references": [{"label": "Node.js crypto documentation", "url": "https://nodejs.org/api/crypto.html"}],
+      "notes": "Node.js built-in module. Available algorithms depend on the OpenSSL build used to compile Node."
+    },
+    {
+      "id": "js-jsonwebtoken",
+      "display_name": "jsonwebtoken",
+      "ecosystem": "npm",
+      "package_names": ["jsonwebtoken"],
+      "crypto_relevance": "uses_crypto",
+      "provides_algorithms": ["rsa", "ecdsa", "hmac"],
+      "pqc_support": false,
+      "references": [{"label": "jsonwebtoken", "url": "https://github.com/auth0/node-jsonwebtoken"}]
+    },
+    {
+      "id": "js-jose",
+      "display_name": "jose",
+      "ecosystem": "npm",
+      "package_names": ["jose", "node-jose", "jose-jwe"],
+      "crypto_relevance": "uses_crypto",
+      "provides_algorithms": ["rsa", "ecdsa", "ecdh", "ed25519", "x25519", "aes", "hmac"],
+      "pqc_support": false,
+      "references": [{"label": "jose", "url": "https://github.com/panva/jose"}]
+    },
+    {
+      "id": "js-cryptojs",
+      "display_name": "crypto-js",
+      "ecosystem": "npm",
+      "package_names": ["crypto-js"],
+      "crypto_relevance": "provides_crypto",
+      "provides_algorithms": ["aes", "3des", "des", "md5", "sha1", "sha256", "sha512", "sha3", "hmac", "pbkdf2", "rc4"],
+      "pqc_support": false,
+      "references": [{"label": "crypto-js", "url": "https://github.com/brix/crypto-js"}],
+      "notes": "A pure-JavaScript implementation frequently used in browsers. Provides no post-quantum algorithms and includes deprecated primitives such as DES and RC4."
+    },
+    {
+      "id": "js-bcrypt",
+      "display_name": "bcrypt",
+      "ecosystem": "npm",
+      "package_names": ["bcrypt", "bcryptjs"],
+      "crypto_relevance": "provides_crypto",
+      "provides_algorithms": [],
+      "pqc_support": false,
+      "references": [{"label": "bcrypt", "url": "https://github.com/kelektiv/node.bcrypt.js"}],
+      "notes": "Password hashing, which is largely orthogonal to quantum exposure; inventoried for completeness rather than flagged as quantum-relevant. provides_algorithms is empty because bcrypt is not represented in the Phase 1 algorithm dataset."
+    }
+  ]
+}

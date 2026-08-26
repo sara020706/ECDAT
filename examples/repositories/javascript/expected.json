@@ -1,0 +1,31 @@
+{
+  "language": "javascript",
+  "note": "Hand-labelled by reading each call site.",
+  "files": {
+    "crypto_usage.js": [
+      "MD5",
+      "SHA-1",
+      "SHA-256",
+      "SHA-512",
+      "SHA3-256",
+      "HMAC",
+      "AES",
+      "DESede",
+      "3DES",
+      "ChaCha20",
+      "RSA",
+      "ECDSA",
+      "Ed25519",
+      "X25519",
+      "ECDH",
+      "DH",
+      "PBKDF2",
+      "scrypt"
+    ],
+    "false_positives.js": []
+  },
+  "notes_per_file": {
+    "crypto_usage.js": "Both DESede and 3DES appear: `createCipheriv('des-ede3-cbc')` yields DESede while `CryptoJS.TripleDES` yields 3DES. Two libraries genuinely name the same algorithm differently, and evidence stores the observed token (invariant 3). The knowledge base resolves both to the same entry, so the distinction does not reach the assessment. The two ambiguous cases (algorithm and key size from variables) contribute no algorithm token by design.",
+    "false_positives.js": "Control file, including a `fakeCrypto` object whose methods are named exactly like node:crypto. node:crypto is never imported, so the import table makes these non-findings."
+  }
+}

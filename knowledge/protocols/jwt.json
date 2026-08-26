@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "dataset": "jwt",
+  "protocols": [
+    {
+      "id": "jwt",
+      "display_name": "JWT",
+      "names": ["JWT", "JWS", "JWE", "jsonwebtoken", "PyJWT", "jose", "jwt.encode", "jwt.sign"],
+      "versions": [
+        {"version": "RFC 7519", "deprecated": false, "note": "JSON Web Token. The 'alg' header determines the cryptography actually used."}
+      ],
+      "implied_algorithms": [],
+      "default_usage": "signature",
+      "references": [
+        {"label": "RFC 7519 - JSON Web Token (JWT)", "url": "https://www.rfc-editor.org/rfc/rfc7519"},
+        {"label": "RFC 7518 - JSON Web Algorithms (JWA)", "url": "https://www.rfc-editor.org/rfc/rfc7518"},
+        {"label": "RFC 8725 - JSON Web Token Best Current Practices", "url": "https://www.rfc-editor.org/rfc/rfc8725"}
+      ],
+      "notes": "Cryptographic content comes from the 'alg' value (RS256 -> RSA, ES256 -> ECDSA, HS256 -> HMAC), which the scanner records as a raw token for knowledge base resolution. The algorithm 'none' is a known vulnerability class but is an authentication defect rather than a quantum exposure, and is out of Phase 1 scope."
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "dataset": "secure_elements",
+  "hardware": [
+    {
+      "id": "esp32-crypto",
+      "display_name": "ESP32 cryptographic accelerator",
+      "category": "mcu_crypto_accelerator",
+      "names": ["ESP32", "ESP32-S3", "ESP32-C3", "esp32", "mbedtls-esp32"],
+      "supported_algorithms": ["aes", "rsa", "ecdsa", "sha1", "sha256", "sha512", "hmac"],
+      "firmware_updatable": true,
+      "pqc_capable": null,
+      "pqc_capability_note": "The hardware accelerators do not implement post-quantum algorithms. Software post-quantum implementations may be possible within flash and RAM constraints, but ECDAT has not established feasibility for specific variants and does not assert it.",
+      "references": [
+        {"label": "ESP32 Technical Reference Manual (Espressif)", "url": "https://www.espressif.com/en/support/documents/technical-documents"}
+      ],
+      "notes": "Phase 1 performs no USB or serial communication with ESP32 devices. Evidence originates from MockESP32Scanner only. Secure boot signature verification is the typical long-lived signature concern on this class of device."
+    },
+    {
+      "id": "stm32-crypto",
+      "display_name": "STM32 cryptographic peripheral",
+      "category": "mcu_crypto_accelerator",
+      "names": ["STM32", "STM32H7", "STM32L5", "STM32U5", "stm32"],
+      "supported_algorithms": ["aes", "3des", "des", "sha1", "sha256", "hmac", "rsa", "ecdsa"],
+      "firmware_updatable": true,
+      "pqc_capable": null,
+      "pqc_capability_note": "Cryptographic peripherals do not implement post-quantum algorithms. Software implementations may be feasible on higher-end variants, but ECDAT does not assert this for any specific part.",
+      "references": [
+        {"label": "STM32 cryptographic library and hardware documentation (STMicroelectronics)", "url": "https://www.st.com/en/embedded-software/stm32-cryptographic-library.html"}
+      ],
+      "notes": "Phase 1 performs no device communication. Evidence originates from MockSTM32Scanner only. Peripheral availability varies substantially across the STM32 family."
+    },
+    {
+      "id": "generic-secure-element",
+      "display_name": "Generic secure element",
+      "category": "secure_element",
+      "names": ["secure element", "SE", "ATECC608", "SE050", "secure_element"],
+      "supported_algorithms": ["ecdsa", "ecdh", "aes", "sha256", "hmac"],
+      "firmware_updatable": false,
+      "pqc_capable": false,
+      "pqc_capability_note": "Typical secure elements implement a fixed algorithm set in hardware and cannot be updated to add post-quantum algorithms. Migration generally requires hardware replacement, making these the longest-lead items in a PQC transition.",
+      "references": [
+        {"label": "NIST IR 8547 - Transition to Post-Quantum Cryptography Standards", "url": "https://csrc.nist.gov/pubs/ir/8547/ipd"}
+      ],
+      "notes": "Represents the general class. Specific parts vary; ECDAT records the class-level property and marks device-specific claims as requiring review."
+    }
+  ]
+}

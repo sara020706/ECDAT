@@ -1,0 +1,28 @@
+{
+  "language": "typescript",
+  "note": "Hand-labelled. These files exist to verify the dedicated TypeScript and TSX grammars: the JavaScript grammar produces ERROR nodes on both, so a finding here proves the correct grammar was used.",
+  "files": {
+    "signer.ts": [
+      "RSA",
+      "MD5",
+      "SHA-256",
+      "SHA3-512",
+      "HMAC",
+      "ECDSA",
+      "Ed25519",
+      "AES",
+      "ECDH"
+    ],
+    "HashBadge.tsx": [
+      "SHA-256",
+      "MD5",
+      "HMAC"
+    ],
+    "false_positives.ts": []
+  },
+  "notes_per_file": {
+    "signer.ts": "Crypto calls sit inside a generic class, an arrow function with a return type annotation, and typed WebCrypto option objects. The final `hashWith(algorithm: HashAlgorithm, ...)` case is ambiguous by design -- the algorithm comes from a typed union, not a literal -- so it contributes no algorithm token.",
+    "HashBadge.tsx": "Calls are inside useMemo/useCallback within a JSX component, plus a generic JSX element. The HS256 JWT contributes HMAC (a symmetric MAC, not a digital signature).",
+    "false_positives.ts": "Control file. Algorithm names appear in type unions, interfaces, enums, const assertions and a fakeCrypto object. Type-level mentions are the interesting case: a union type is a type, not usage."
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "language": "java",
+  "note": "Hand-labelled by reading each getInstance/constructor call site. Tokens are as the scanner should report them: the structurally-extracted primary algorithm, never the digest half of a composite.",
+  "files": {
+    "CompositeAlgorithms.java": [
+      "RSA",
+      "ECDSA",
+      "DSA",
+      "Ed25519",
+      "AES",
+      "DESede",
+      "DES",
+      "MD5",
+      "SHA-1",
+      "SHA-256",
+      "SHA3-256",
+      "HMAC",
+      "PBKDF2",
+      "SHA1PRNG"
+    ],
+    "FalsePositives.java": []
+  },
+  "notes_per_file": {
+    "CompositeAlgorithms.java": "SHA256withRSA etc. contribute RSA, not SHA-256 -- this is the Stage 1 regression. The two SSLContext.getInstance calls yield protocol-only findings with no algorithm. The two runtime-token calls (cipherFromConfig, signatureFromConfig) correctly claim no algorithm. SHA1PRNG is the SecureRandom algorithm name; the knowledge base does not resolve it, so it becomes UNKNOWN + requires_review, which is the honest outcome.",
+    "FalsePositives.java": "Control file. Every algorithm name here is in a comment, Javadoc, string constant, field name, enum member or method name. Any finding is a false positive."
+  }
+}

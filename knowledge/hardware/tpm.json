@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "dataset": "tpm",
+  "hardware": [
+    {
+      "id": "tpm-2.0",
+      "display_name": "TPM 2.0",
+      "category": "trusted_platform_module",
+      "names": ["TPM", "TPM2", "TPM 2.0", "tpm2", "Trusted Platform Module"],
+      "supported_algorithms": ["rsa", "ecdsa", "ecdh", "aes", "sha1", "sha256", "sha384", "hmac"],
+      "firmware_updatable": null,
+      "pqc_capable": false,
+      "pqc_capability_note": "The TPM 2.0 library specification does not define NIST post-quantum algorithms. Adding post-quantum support to a discrete TPM generally requires new silicon or a specification revision, not a firmware update, which is why TPM-resident keys represent a long-lead migration item.",
+      "references": [
+        {"label": "TCG TPM 2.0 Library Specification", "url": "https://trustedcomputinggroup.org/resource/tpm-library-specification/"}
+      ],
+      "notes": "Phase 1 does not communicate with real TPMs. Mock evidence only. Algorithm support listed reflects the commonly mandated and optional algorithms of the TPM 2.0 specification; an individual device may support a subset."
+    }
+  ]
+}
